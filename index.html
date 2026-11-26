@@ -182,12 +182,11 @@
                 <!-- Checkboxes gerados via JS -->
             </div>
 
-            <div class="modal-botoes">
-                <button class="btn-cancelar" onclick="fecharModalSelecao()">Cancelar</button>
-                <button class="btn-salvar" onclick="confirmarSelecaoMultipla()">Adicionar Selecionados</button>
+            <div class="modal-botoes" style="flex-direction: column; gap: 10px;">
+                <button class="btn-salvar" onclick="confirmarSelecaoMultipla()" style="width: 100%;">Adicionar Selecionados</button>
+                <button onclick="adicionarConvidadoManual()" style="width: 100%; background: #FFC107; color: #000; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold;">+ Adicionar Convidado (Manual)</button>
+                <button class="btn-cancelar" onclick="fecharModalSelecao()" style="width: 100%;">Cancelar</button>
             </div>
-        </div>
-    </div>
     
         <!-- MODAL DE EVENTO -->
     <div id="modal-evento" class="modal-fundo escondido">
