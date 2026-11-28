@@ -1,4 +1,4 @@
-// 1. COLOQUE SUAS CHAVES REAIS DO FIREBASE AQUI 
+// 1. COLOQUE SUAS CHAVES REAIS DO FIREBASE AQUI
 const firebaseConfig = {
   apiKey: "AIzaSyBctoENUqGBMTBVIuAEOr-zyMCK4-fLi5U",
   authDomain: "louvor-angra-dos-reis.firebaseapp.com",
@@ -353,17 +353,15 @@ function carregarEstrutura() {
 }
 
 function desenharTabelaExcel() {
-    const tbody = document.getElementById('corpo-tabela-excel');
-    tbody.innerHTML = "";
-
+    const container = document.querySelector('.area-tabela-estrutura');
+    
+    // Função auxiliar para renderizar uma célula (com nome ou vazia)
     const renderCelula = (func, index) => {
         const p = estruturaAtual[func] && estruturaAtual[func][index];
-        
         if (!p) {
-            return `<div onclick="abrirModalSelecao('${func}')" style="min-height:25px; width:100%; cursor:pointer;"></div>`;
+            return `<div onclick="abrirModalSelecao('${func}')" style="min-height:25px; width:100%; cursor:pointer; background: #fff;"></div>`;
         }
-
-        return `<div style="display:flex; justify-content:space-between; align-items:center; width: 100%;">
+        return `<div style="display:flex; justify-content:space-between; align-items:center; width: 100%; background: #fff;">
                     <span style="font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${p.nome}</span>
                     <span onclick="removerAlocado('${func}', '${p.id}', ${index})" style="cursor:pointer; color:red; font-weight:bold; padding: 0 5px; font-size: 16px; display: inline-block;">×</span>
                 </div>`;
@@ -373,50 +371,108 @@ function desenharTabelaExcel() {
          return estruturaAtual['Mic_' + func] && estruturaAtual['Mic_' + func][index] ? estruturaAtual['Mic_' + func][index].nome : "";
     };
 
-    for (let i = 0; i < 8; i++) {
-        const tr = document.createElement('tr');
+    // Descobre quantas linhas cada bloco de vozes precisa
+    const qtdSop = (estruturaAtual['Soprano'] || []).length;
+    const qtdCon = (estruturaAtual['Contralto'] || []).length;
+    const qtdTen = (estruturaAtual['Tenor'] || []).length;
+    const qtdBai = (estruturaAtual['Baixo'] || []).length;
+    
+    // Garante no mínimo 3 linhas vazias para adicionar novos
+    const maxVozes = Math.max(qtdSop, qtdCon, qtdTen, qtdBai, 3);
+
+    let html = `
+    <table class="tabela-visual-excel">
+        <thead>
+            <tr>
+                <th colspan="2" class="cab-verde">SOPRANO</th>
+                <th colspan="2" class="cab-verde">CONTRALTO</th>
+                <th rowspan="2" class="cab-mic" style="width: 50px;">MIC</th>
+                <th colspan="2" class="cab-verde">TENOR</th>
+                <th colspan="2" class="cab-verde">BAIXO</th>
+                <th rowspan="2" class="cab-mic" style="width: 50px;">MIC</th>
+            </tr>
+            <tr>
+                <th class="cab-verde" style="width: 30px;">#</th>
+                <th class="cab-verde">Nome</th>
+                <th class="cab-verde" style="width: 30px;">#</th>
+                <th class="cab-verde">Nome</th>
+                <th class="cab-verde" style="width: 30px;">#</th>
+                <th class="cab-verde">Nome</th>
+                <th class="cab-verde" style="width: 30px;">#</th>
+                <th class="cab-verde">Nome</th>
+            </tr>
+        </thead>
+        <tbody>
+    `;
+
+    // Renderiza as linhas das Vozes
+    for (let i = 0; i < maxVozes; i++) {
+        html += `<tr>`;
+        html += `<td style="background:#f0f0f0; text-align:center; font-size:10px;">${i + 1}</td>`;
+        html += `<td class="celula-nome">${renderCelula('Soprano', i)}</td>`;
         
-        if (i < 4) {
-            const fSop = i < 2 ? 'Soprano' : 'Contralto';
-            const labelSop = i === 0 ? 'SOPRANO' : (i === 2 ? 'CONTRALTO' : '');
-            tr.innerHTML += `<td class="cab-verde" style="font-size:10px;">${labelSop}</td>`;
-            tr.innerHTML += `<td class="celula-nome">${renderCelula(fSop, i % 2)}</td>`;
-            tr.innerHTML += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, '${fSop}', ${i%2})">${getMic(fSop, i % 2)}</td>`;
-        } else {
-            tr.innerHTML += `<td></td><td></td><td></td>`;
-        }
-
-        if (i < 4) {
-            const fTen = i < 2 ? 'Tenor' : 'Baixo';
-            const labelTen = i === 0 ? 'TENOR' : (i === 2 ? 'BAIXO' : '');
-            tr.innerHTML += `<td class="cab-verde" style="font-size:10px;">${labelTen}</td>`;
-            tr.innerHTML += `<td class="celula-nome">${renderCelula(fTen, i % 2)}</td>`;
-            tr.innerHTML += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, '${fTen}', ${i%2})">${getMic(fTen, i % 2)}</td>`;
-        } else {
-            tr.innerHTML += `<td></td><td></td><td></td>`;
-        }
-
-        const instrumentosBase = ['Teclado', 'Bateria', 'Baixo Elétrico', 'Violão', 'Guitarra', null, null, null];
-        const instrumentosSopro = ['Clarinete', 'Flauta', 'Sax', 'Trompete', null, 'Violino', null, null];
+        html += `<td style="background:#f0f0f0; text-align:center; font-size:10px;">${i + 1}</td>`;
+        html += `<td class="celula-nome">${renderCelula('Contralto', i)}</td>`;
         
-        const baseAtual = instrumentosBase[i];
-        const soproAtual = instrumentosSopro[i];
-
-        tr.innerHTML += `<td class="cab-azul" style="font-size:10px;">${baseAtual || ''}</td>`;
-        tr.innerHTML += `<td class="celula-nome">${baseAtual ? renderCelula(baseAtual, 0) : ''}</td>`;
+        if (i === 0) html += `<td rowspan="${maxVozes}" class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'SopCont', 0)" style="vertical-align:middle; background:#fafafa;"></td>`;
         
-        tr.innerHTML += `<td class="cab-azul" style="font-size:10px;">${soproAtual || ''}</td>`;
-        tr.innerHTML += `<td class="celula-nome">${soproAtual ? renderCelula(soproAtual, 0) : ''}</td>`;
-
-        tbody.appendChild(tr);
+        html += `<td style="background:#f0f0f0; text-align:center; font-size:10px;">${i + 1}</td>`;
+        html += `<td class="celula-nome">${renderCelula('Tenor', i)}</td>`;
+        
+        html += `<td style="background:#f0f0f0; text-align:center; font-size:10px;">${i + 1}</td>`;
+        html += `<td class="celula-nome">${renderCelula('Baixo', i)}</td>`;
+        
+        if (i === 0) html += `<td rowspan="${maxVozes}" class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'TenBai', 0)" style="vertical-align:middle; background:#fafafa;"></td>`;
+        
+        html += `</tr>`;
     }
 
-    const trReg = document.createElement('tr');
-    trReg.innerHTML = `
-        <td colspan="9" class="cab-vermelho" style="text-align:right;">REGÊNCIA:</td>
-        <td class="celula-nome" style="background:#ffcccc;">${renderCelula('Regência', 0)}</td>
+    // Linha separadora
+    html += `<tr><td colspan="10" style="background:#333; height: 5px; padding:0; border:none;"></td></tr>`;
+
+    // Renderiza os Instrumentos
+    const todosInstrumentos = [
+        { nome: 'Teclado', tipo: 'Base' }, { nome: 'Clarinete', tipo: 'Sopro' },
+        { nome: 'Bateria', tipo: 'Base' }, { nome: 'Flauta', tipo: 'Sopro' },
+        { nome: 'Baixo Elétrico', tipo: 'Base' }, { nome: 'Sax', tipo: 'Sopro' },
+        { nome: 'Violão', tipo: 'Base' }, { nome: 'Trompete', tipo: 'Sopro' },
+        { nome: 'Guitarra', tipo: 'Base' }, { nome: 'Violino', tipo: 'Cordas' }
+    ];
+
+    for (let i = 0; i < todosInstrumentos.length; i += 2) {
+        const inst1 = todosInstrumentos[i];
+        const inst2 = todosInstrumentos[i+1];
+        
+        html += `<tr>`;
+        
+        // Instrumento 1
+        html += `<td class="cab-azul" style="width: 50px; font-size: 9px; font-weight:bold;">${inst1.tipo}</td>`;
+        html += `<td class="cab-azul" style="font-weight:bold; font-size:10px; text-align:right;">${inst1.nome}</td>`;
+        html += `<td colspan="3" class="celula-nome">${renderCelula(inst1.nome, 0)}</td>`;
+        
+        // Instrumento 2
+        if (inst2) {
+            html += `<td class="cab-azul" style="width: 50px; font-size: 9px; font-weight:bold;">${inst2.tipo}</td>`;
+            html += `<td class="cab-azul" style="font-weight:bold; font-size:10px; text-align:right;">${inst2.nome}</td>`;
+            html += `<td colspan="3" class="celula-nome">${renderCelula(inst2.nome, 0)}</td>`;
+        } else {
+            html += `<td colspan="5"></td>`;
+        }
+        
+        html += `</tr>`;
+    }
+
+    // Regência
+    html += `
+        <tr>
+            <td colspan="9" class="cab-vermelho" style="text-align:right; font-weight:bold; padding-right:10px;">REGÊNCIA:</td>
+            <td class="celula-nome" style="background:#ffcccc;">${renderCelula('Regência', 0)}</td>
+        </tr>
     `;
-    tbody.appendChild(trReg);
+
+    html += `</tbody></table>`;
+    
+    container.innerHTML = html;
 }
 
 function desenharPoolDisponiveis() {
@@ -559,6 +615,11 @@ function salvarEstrutura() {
 }
 
 function adicionarConvidadoManual() {
+    if (!funcaoSelecionando) {
+        alert("Erro: Selecione uma função primeiro.");
+        return;
+    }
+    
     const nomeConvidado = prompt("Digite o nome do convidado:");
     if (!nomeConvidado) return;
 
