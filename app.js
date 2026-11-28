@@ -355,7 +355,6 @@ function carregarEstrutura() {
 function desenharTabelaExcel() {
     const container = document.querySelector('.area-tabela-estrutura');
     
-    // Função auxiliar para renderizar uma célula (com nome ou vazia)
     const renderCelula = (func, index) => {
         const p = estruturaAtual[func] && estruturaAtual[func][index];
         if (!p) {
@@ -367,38 +366,37 @@ function desenharTabelaExcel() {
                 </div>`;
     };
 
+    // Função para buscar o MIC gravado (ou vazio)
     const getMic = (func, index) => {
          return estruturaAtual['Mic_' + func] && estruturaAtual['Mic_' + func][index] ? estruturaAtual['Mic_' + func][index].nome : "";
     };
 
-    // Descobre quantas linhas cada bloco de vozes precisa
     const qtdSop = (estruturaAtual['Soprano'] || []).length;
     const qtdCon = (estruturaAtual['Contralto'] || []).length;
     const qtdTen = (estruturaAtual['Tenor'] || []).length;
     const qtdBai = (estruturaAtual['Baixo'] || []).length;
     
-    // Garante no mínimo 3 linhas vazias para adicionar novos
+    // Garante no mínimo 3 linhas vazias
     const maxVozes = Math.max(qtdSop, qtdCon, qtdTen, qtdBai, 3);
 
+    // O cabeçalho agora tem 8 colunas (MIC e Nome para cada voz)
     let html = `
     <table class="tabela-visual-excel">
         <thead>
             <tr>
                 <th colspan="2" class="cab-verde">SOPRANO</th>
                 <th colspan="2" class="cab-verde">CONTRALTO</th>
-                <th rowspan="2" class="cab-mic" style="width: 50px;">MIC</th>
                 <th colspan="2" class="cab-verde">TENOR</th>
                 <th colspan="2" class="cab-verde">BAIXO</th>
-                <th rowspan="2" class="cab-mic" style="width: 50px;">MIC</th>
             </tr>
             <tr>
-                <th class="cab-verde" style="width: 30px;">#</th>
+                <th class="cab-verde" style="width: 40px;">MIC</th>
                 <th class="cab-verde">Nome</th>
-                <th class="cab-verde" style="width: 30px;">#</th>
+                <th class="cab-verde" style="width: 40px;">MIC</th>
                 <th class="cab-verde">Nome</th>
-                <th class="cab-verde" style="width: 30px;">#</th>
+                <th class="cab-verde" style="width: 40px;">MIC</th>
                 <th class="cab-verde">Nome</th>
-                <th class="cab-verde" style="width: 30px;">#</th>
+                <th class="cab-verde" style="width: 40px;">MIC</th>
                 <th class="cab-verde">Nome</th>
             </tr>
         </thead>
@@ -408,29 +406,30 @@ function desenharTabelaExcel() {
     // Renderiza as linhas das Vozes
     for (let i = 0; i < maxVozes; i++) {
         html += `<tr>`;
-        html += `<td style="background:#f0f0f0; text-align:center; font-size:10px;">${i + 1}</td>`;
+        
+        // SOPRANO
+        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Soprano', ${i})" style="background:#fafafa; font-size:11px; text-align:center;">${getMic('Soprano', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Soprano', i)}</td>`;
         
-        html += `<td style="background:#f0f0f0; text-align:center; font-size:10px;">${i + 1}</td>`;
+        // CONTRALTO
+        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Contralto', ${i})" style="background:#fafafa; font-size:11px; text-align:center;">${getMic('Contralto', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Contralto', i)}</td>`;
         
-        if (i === 0) html += `<td rowspan="${maxVozes}" class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'SopCont', 0)" style="vertical-align:middle; background:#fafafa;"></td>`;
-        
-        html += `<td style="background:#f0f0f0; text-align:center; font-size:10px;">${i + 1}</td>`;
+        // TENOR
+        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Tenor', ${i})" style="background:#fafafa; font-size:11px; text-align:center;">${getMic('Tenor', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Tenor', i)}</td>`;
         
-        html += `<td style="background:#f0f0f0; text-align:center; font-size:10px;">${i + 1}</td>`;
+        // BAIXO
+        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Baixo', ${i})" style="background:#fafafa; font-size:11px; text-align:center;">${getMic('Baixo', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Baixo', i)}</td>`;
-        
-        if (i === 0) html += `<td rowspan="${maxVozes}" class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'TenBai', 0)" style="vertical-align:middle; background:#fafafa;"></td>`;
         
         html += `</tr>`;
     }
 
     // Linha separadora
-    html += `<tr><td colspan="10" style="background:#333; height: 5px; padding:0; border:none;"></td></tr>`;
+    html += `<tr><td colspan="8" style="background:#333; height: 5px; padding:0; border:none;"></td></tr>`;
 
-    // Renderiza os Instrumentos
+    // Renderiza os Instrumentos (Agora em 8 colunas)
     const todosInstrumentos = [
         { nome: 'Teclado', tipo: 'Base' }, { nome: 'Clarinete', tipo: 'Sopro' },
         { nome: 'Bateria', tipo: 'Base' }, { nome: 'Flauta', tipo: 'Sopro' },
@@ -448,25 +447,25 @@ function desenharTabelaExcel() {
         // Instrumento 1
         html += `<td class="cab-azul" style="width: 50px; font-size: 9px; font-weight:bold;">${inst1.tipo}</td>`;
         html += `<td class="cab-azul" style="font-weight:bold; font-size:10px; text-align:right;">${inst1.nome}</td>`;
-        html += `<td colspan="3" class="celula-nome">${renderCelula(inst1.nome, 0)}</td>`;
+        html += `<td colspan="2" class="celula-nome">${renderCelula(inst1.nome, 0)}</td>`;
         
         // Instrumento 2
         if (inst2) {
             html += `<td class="cab-azul" style="width: 50px; font-size: 9px; font-weight:bold;">${inst2.tipo}</td>`;
             html += `<td class="cab-azul" style="font-weight:bold; font-size:10px; text-align:right;">${inst2.nome}</td>`;
-            html += `<td colspan="3" class="celula-nome">${renderCelula(inst2.nome, 0)}</td>`;
+            html += `<td colspan="2" class="celula-nome">${renderCelula(inst2.nome, 0)}</td>`;
         } else {
-            html += `<td colspan="5"></td>`;
+            html += `<td colspan="4"></td>`;
         }
         
         html += `</tr>`;
     }
 
-    // Regência
+    // Regência (Faixa vermelha à esquerda alinhada com Soprano, Nome grande à direita)
     html += `
         <tr>
-            <td colspan="9" class="cab-vermelho" style="text-align:right; font-weight:bold; padding-right:10px;">REGÊNCIA:</td>
-            <td class="celula-nome" style="background:#ffcccc;">${renderCelula('Regência', 0)}</td>
+            <td colspan="2" class="cab-vermelho" style="text-align:left; font-weight:bold; padding-left:10px;">REGÊNCIA:</td>
+            <td colspan="6" class="celula-nome" style="background:#ffcccc;">${renderCelula('Regência', 0)}</td>
         </tr>
     `;
 
@@ -585,6 +584,7 @@ function confirmarSelecaoMultipla() {
     desenharPoolDisponiveis();
 }
 
+// Salva o valor digitado no campo MIC
 function salvarMic(valor, funcao, index) {
     if(!estruturaAtual['Mic_' + funcao]) estruturaAtual['Mic_' + funcao] = [];
     estruturaAtual['Mic_' + funcao][index] = { nome: valor };
