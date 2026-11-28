@@ -1,6 +1,6 @@
 // 1. COLOQUE SUAS CHAVES REAIS DO FIREBASE AQUI
 const firebaseConfig = {
-  apiKey: "AIzaSyBctoENUqGBMTBVIuAEOr-zyMCK4-fLi5U", // Usaremos essa mesma API Key para o Google Drive
+  apiKey: "AIzaSyBctoENUqGBMTBVIuAEOr-zyMCK4-fLi5U",
   authDomain: "louvor-angra-dos-reis.firebaseapp.com",
   projectId: "louvor-angra-dos-reis",
   storageBucket: "louvor-angra-dos-reis.firebasestorage.app",
@@ -776,33 +776,28 @@ async function gerarPDF() {
         return;
     }
 
-    // Esconde os botões de remover (X) temporariamente para não aparecerem no PDF
     const botoesX = document.querySelectorAll('.btn-remover-pdf');
     botoesX.forEach(btn => btn.style.display = 'none');
 
     const elemento = document.getElementById('area-tabela-para-pdf');
     
-    // Configurações do html2pdf (modo paisagem)
+    // AJUSTE: Mudamos para formato Retrato (portrait) e reduzimos as margens
     const opt = {
-        margin:       10,
+        margin:       [5, 5, 5, 5], // Margem de 5mm
         filename:     'Estrutura_Temporaria.pdf',
-        image:        { type: 'jpeg', quality: 0.98 },
-        html2canvas:  { scale: 2, useCORS: true },
-        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+        image:        { type: 'jpeg', quality: 1 },
+        html2canvas:  { scale: 3, useCORS: true }, // Aumenta a resolução
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' } // Retrato
     };
 
     try {
-        // Gera o PDF em formato de ArrayBuffer (memória)
         const pdfBlob = await html2pdf().set(opt).from(elemento).outputPdf('blob');
         
-        // Pergunta se quer anexar partituras
         const anexar = confirm("PDF da tabela gerado!\n\nDeseja anexar partituras do Google Drive a este PDF?");
         
         if (anexar) {
-            // Fluxo com Google Drive
             await iniciarFluxoGoogleDrive(pdfBlob);
         } else {
-            // Fluxo simples (só baixa a tabela)
             const url = URL.createObjectURL(pdfBlob);
             const a = document.createElement('a');
             a.href = url;
@@ -814,7 +809,6 @@ async function gerarPDF() {
         console.error("Erro ao gerar PDF base:", error);
         alert("Ocorreu um erro ao gerar o PDF da tabela.");
     } finally {
-        // Devolve os botões X
         botoesX.forEach(btn => btn.style.display = 'inline-block');
     }
 }
@@ -822,7 +816,6 @@ async function gerarPDF() {
 // 10.2 FLUXO DO GOOGLE DRIVE
 async function iniciarFluxoGoogleDrive(pdfTabelaBlob) {
     try {
-        // 1. Autenticação (OAuth 2.0)
         const tokenClient = google.accounts.oauth2.initTokenClient({
             client_id: GOOGLE_CLIENT_ID,
             scope: 'https://www.googleapis.com/auth/drive.readonly',
@@ -850,9 +843,11 @@ function abrirGooglePicker(pdfTabelaBlob) {
                 apiKey: GOOGLE_API_KEY,
             });
             
-            // Cria o Picker
-            const view = new google.picker.View(google.picker.ViewId.DOCS);
-            view.setMimeTypes("application/pdf"); // Apenas PDFs
+            // AJUSTE: Usando DocsView para exibir a navegação de pastas
+            const view = new google.picker.DocsView(google.picker.ViewId.DOCS)
+                .setMimeTypes("application/pdf")
+                .setIncludeFolders(true) // Mostra as pastas
+                .setSelectFolderEnabled(false); // Bloqueia selecionar a pasta inteira
 
             const picker = new google.picker.PickerBuilder()
                 .enableFeature(google.picker.Feature.MULTISELECT_ENABLED) // Permite escolher vários
@@ -861,10 +856,9 @@ function abrirGooglePicker(pdfTabelaBlob) {
                 .addView(view)
                 .setCallback((data) => {
                     if (data.action === google.picker.Action.PICKED) {
-                        const arquivos = data.docs; // Lista de arquivos escolhidos
+                        const arquivos = data.docs; 
                         unirPDFs(pdfTabelaBlob, arquivos);
                     } else if (data.action === google.picker.Action.CANCEL) {
-                        // Se cancelar, baixa só a tabela
                         const url = URL.createObjectURL(pdfTabelaBlob);
                         const a = document.createElement('a');
                         a.href = url;
@@ -877,7 +871,7 @@ function abrirGooglePicker(pdfTabelaBlob) {
 
         } catch (error) {
             console.error("Erro no Picker:", error);
-            alert("Erro ao abrir a janela do Google Drive. Certifique-se de que a API Picker está ativada.");
+            alert("Erro ao abrir a janela do Google Drive.");
         }
     });
 }
@@ -887,21 +881,16 @@ async function unirPDFs(pdfTabelaBlob, arquivosDrive) {
     try {
         alert("Baixando e juntando arquivos... Isso pode levar alguns segundos.");
         
-        // Carrega as bibliotecas
         const { PDFDocument } = PDFLib;
         
-        // Cria um novo documento
         const pdfFinal = await PDFDocument.create();
         
-        // 1. Adiciona a Tabela (em modo paisagem)
         const tabelaBuffer = await pdfTabelaBlob.arrayBuffer();
         const docTabela = await PDFDocument.load(tabelaBuffer);
         const paginasTabela = await pdfFinal.copyPages(docTabela, docTabela.getPageIndices());
         paginasTabela.forEach(p => pdfFinal.addPage(p));
         
-        // 2. Adiciona os PDFs do Drive
         for (const arquivo of arquivosDrive) {
-            // Baixa o arquivo via Drive API
             const response = await fetch(`https://www.googleapis.com/drive/v3/files/${arquivo.id}?alt=media`, {
                 headers: { Authorization: `Bearer ${googleAccessToken}` }
             });
@@ -914,7 +903,6 @@ async function unirPDFs(pdfTabelaBlob, arquivosDrive) {
             paginasDrive.forEach(p => pdfFinal.addPage(p));
         }
         
-        // 3. Salva e baixa o arquivo final
         const pdfBytes = await pdfFinal.save();
         const blob = new Blob([pdfBytes], { type: 'application/pdf' });
         const url = URL.createObjectURL(blob);
