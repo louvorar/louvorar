@@ -1,4 +1,4 @@
-// 1. COLOQUE SUAS CHAVES REAIS DO FIREBASE AQUI
+// 1. COLOQUE SUAS CHAVES REAIS DO FIREBASE AQUI 
 const firebaseConfig = {
   apiKey: "AIzaSyBctoENUqGBMTBVIuAEOr-zyMCK4-fLi5U",
   authDomain: "louvor-angra-dos-reis.firebaseapp.com",
