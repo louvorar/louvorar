@@ -98,46 +98,6 @@ body { margin: 0; background-color: var(--cinza-fundo); }
 }
 .item-disponivel:hover { background: #e0e0e0; }
 
-/* Tabela Visual (Imitando o Excel) */
-.tabela-visual {
-    display: flex;
-    border: 1px solid #000;
-}
-
-.coluna-estrutura, .coluna-mic {
-    display: flex;
-    flex-direction: column;
-    border-right: 1px solid #000;
-}
-
-.coluna-mic { width: 40px; }
-
-.cabecalho-verde { background: var(--verde-soprano); font-weight: bold; text-align: center; padding: 5px; border-bottom: 1px solid #000; font-size: 12px; color: #000;}
-.cabecalho-azul { background: var(--azul-base); font-weight: bold; text-align: center; padding: 5px; border-bottom: 1px solid #000; font-size: 12px; color: #000;}
-.cabecalho-vermelho { background: var(--vermelho-regencia); color: white; font-weight: bold; text-align: center; padding: 5px; border-bottom: 1px solid #000; font-size: 12px;}
-.cabecalho-branco { background: #fff; font-weight: bold; text-align: center; padding: 5px; border-bottom: 1px solid #000; font-size: 12px;}
-
-.campo-alocacao {
-    min-height: 30px;
-    padding: 5px;
-    border-bottom: 1px solid #000;
-    font-size: 12px;
-    cursor: pointer;
-    background: #fff;
-}
-.campo-alocacao:hover { background: #f9f9f9; }
-.campo-alocacao .nome-alocado {
-    display: block;
-    border-bottom: 1px solid #ccc;
-    padding: 2px 0;
-    position: relative;
-}
-.campo-alocacao .nome-alocado button {
-    position: absolute; right: 0; top: 2px; border: none; background: none; color: red; cursor: pointer;
-}
-
-.campo-mic { border-bottom: 1px solid #000; height: 30px; text-align: center; outline: none; }
-
 /* --- NOVA TABELA ESTILO EXCEL --- */
 .tabela-visual-excel {
     width: 100%;
@@ -185,6 +145,5 @@ body { margin: 0; background-color: var(--cinza-fundo); }
     background: transparent;
 }
 
-/* Fundo para separar as linhas base */
 .bg-base { background-color: #eef3f8; }
 .bg-cordas { background-color: #e0ebf5; }
