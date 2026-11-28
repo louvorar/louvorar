@@ -27,6 +27,7 @@
         .btn-opcao.selecionado { border: 3px solid #000; }
         .campo-obs { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; margin-top: 15px; font-family: inherit; resize: vertical; }
         .btn-enviar { width: 100%; padding: 15px; background: #333; color: white; border: none; border-radius: 4px; margin-top: 20px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .btn-enviar:disabled { background: #888; cursor: not-allowed; }
         .mensagem-sucesso { text-align: center; padding: 20px; color: #4CAF50; font-weight: bold; font-size: 18px; }
     </style>
 </head>
@@ -41,7 +42,7 @@
             </div>
 
             <label>Digite seu nome para buscar:</label>
-            <input type="text" id="busca-nome" class="input-busca" placeholder="Ex: Ana Maria" onkeyup="buscarMembro()">
+            <input type="text" id="busca-nome" class="input-busca" placeholder="Ex: Ana Maria" onkeyup="buscarMembro()" autocomplete="off">
             
             <div id="lista-sugestoes" class="lista-sugestoes"></div>
 
@@ -56,7 +57,7 @@
 
                 <textarea id="obs" class="campo-obs" rows="3" placeholder="Alguma observação? (Ex: Chegarei às 19h)"></textarea>
 
-                <button class="btn-enviar" onclick="enviarResposta()">Enviar Resposta</button>
+                <button id="btn-enviar-resposta" class="btn-enviar" onclick="enviarResposta()">Enviar Resposta</button>
             </div>
         </div>
 
@@ -118,6 +119,12 @@
             const termo = document.getElementById('busca-nome').value.toLowerCase();
             const lista = document.getElementById('lista-sugestoes');
             
+            // Se o usuário apagar o nome, reseta a seleção para evitar erros
+            if (document.getElementById('busca-nome').value === "") {
+                membroSelecionadoId = null;
+                document.getElementById('area-resposta').classList.add('escondido');
+            }
+
             if (termo.length < 3) {
                 lista.style.display = 'none';
                 return;
@@ -174,10 +181,20 @@
         }
 
         function enviarResposta() {
+            // Trava de segurança: garante que a pessoa clicou na lista
+            if (!membroSelecionadoId) {
+                alert("Por favor, busque seu nome e clique na sugestão que aparecer na lista antes de enviar.");
+                return;
+            }
+
             if (!opcaoSelecionada) {
                 alert("Por favor, escolha 'Sim' ou 'Não' antes de enviar.");
                 return;
             }
+
+            const btnEnviar = document.getElementById('btn-enviar-resposta');
+            btnEnviar.innerText = "Enviando...";
+            btnEnviar.disabled = true;
 
             const observacao = document.getElementById('obs').value;
 
@@ -196,7 +213,9 @@
                 document.getElementById('area-sucesso').classList.remove('escondido');
             }).catch((error) => {
                 console.error("Erro ao salvar:", error);
-                alert("Erro ao enviar a resposta. Tente novamente.");
+                alert("Erro ao enviar a resposta: " + error.message);
+                btnEnviar.innerText = "Enviar Resposta";
+                btnEnviar.disabled = false;
             });
         }
     </script>
