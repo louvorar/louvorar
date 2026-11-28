@@ -31,20 +31,18 @@
             <button id="aba-btn-estrutura" onclick="mostrarAba('estrutura')">Montar Estrutura</button>
         </nav>
 
+        <!-- CONTEÚDO DE MEMBROS -->
         <main id="conteudo-membros" class="conteudo">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                 <h3>Membros Cadastrados</h3>
-                <!-- O botão só aparece se o JS autorizar -->
                 <button id="btn-add-membro" class="btn-adicionar" onclick="abrirModal()" style="display: none;">+ Adicionar Membro</button>
             </div>
 
-            <!-- SUB-ABAS -->
             <div class="sub-abas">
                 <button id="sub-aba-locais" class="btn-sub-aba ativa" onclick="mudarSubAba('locais')">Grupos Locais</button>
                 <button id="sub-aba-area" class="btn-sub-aba" onclick="mudarSubAba('area')">Grupo de Área</button>
             </div>
-            
-            <!-- Tabela com rolagem lateral para celular -->
+
             <div class="tabela-responsiva">
                 <table class="tabela-dados">
                     <thead>
@@ -62,13 +60,14 @@
                 </table>
             </div>
         </main>
-                <!-- CONTEÚDO DE EVENTOS -->
+
+        <!-- CONTEÚDO DE EVENTOS -->
         <main id="conteudo-eventos" class="conteudo escondido">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
                 <h3>Eventos Cadastrados</h3>
                 <button class="btn-adicionar" onclick="abrirModalEvento()">+ Criar Novo Evento</button>
             </div>
-            
+
             <div class="tabela-responsiva">
                 <table class="tabela-dados">
                     <thead>
@@ -85,9 +84,58 @@
                 </table>
             </div>
         </main>
+
+        <!-- CONTEÚDO DE MONTAR ESTRUTURA -->
+        <main id="conteudo-estrutura" class="conteudo escondido">
+            <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 20px; flex-wrap: wrap;">
+                <label><strong>Evento:</strong></label>
+                <select id="select-evento-estrutura" onchange="carregarEstrutura()" style="padding: 8px; border-radius: 4px; border: 1px solid #ccc;">
+                    <option value="">Carregando...</option>
+                </select>
+                <button onclick="salvarEstrutura()" style="background: #4CAF50; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-left: auto;">Salvar Escala</button>
+            </div>
+
+            <div class="painel-estrutura">
+                <div class="area-tabela-estrutura">
+                    <table class="tabela-visual-excel">
+                        <thead>
+                            <tr>
+                                <th colspan="2" class="cab-verde">SOPRANO</th>
+                                <th rowspan="2" class="cab-mic">MIC</th>
+                                <th colspan="2" class="cab-verde">TENOR</th>
+                                <th rowspan="2" class="cab-mic">MIC</th>
+                                <th colspan="2" class="cab-azul">BASE</th>
+                                <th colspan="2" class="cab-azul">SOPRO</th>
+                            </tr>
+                            <tr>
+                                <th class="cab-verde" style="width: 20px;">#</th>
+                                <th class="cab-verde">Nome</th>
+                                <th class="cab-verde" style="width: 20px;">#</th>
+                                <th class="cab-verde">Nome</th>
+                                <th class="cab-azul" style="width: 20px;">#</th>
+                                <th class="cab-azul">Instrumento</th>
+                                <th class="cab-azul" style="width: 20px;">#</th>
+                                <th class="cab-azul">Instrumento</th>
+                            </tr>
+                        </thead>
+                        <tbody id="corpo-tabela-excel">
+                            <!-- Preenchido via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="area-disponiveis">
+                    <h3>Disponíveis</h3>
+                    <p style="font-size: 12px; color: #666;">Clique no nome para ver as opções de alocação.</p>
+                    <div id="lista-disponiveis" class="pool-lista">
+                        Carregue um evento para ver...
+                    </div>
+                </div>
+            </div>
+        </main>
     </div>
 
-    <!-- MODAL DE CADASTRO/EDIÇÃO -->
+    <!-- MODAL DE CADASTRO/EDIÇÃO DE MEMBRO -->
     <div id="modal-membro" class="modal-fundo escondido">
         <div class="modal-conteudo">
             <h3 id="titulo-modal-membro">Cadastrar Novo Membro</h3>
@@ -121,74 +169,7 @@
         </div>
     </div>
 
-                    <!-- CONTEÚDO DE MONTAR ESTRUTURA -->
-        <main id="conteudo-estrutura" class="conteudo escondido">
-            <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 20px; flex-wrap: wrap;">
-                <label><strong>Evento:</strong></label>
-                <select id="select-evento-estrutura" onchange="carregarEstrutura()" style="padding: 8px; border-radius: 4px; border: 1px solid #ccc;">
-                    <option value="">Carregando...</option>
-                </select>
-                <button onclick="salvarEstrutura()" style="background: #4CAF50; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-left: auto;">Salvar Escala</button>
-            </div>
-
-            <div class="painel-estrutura">
-                <!-- TABELA VISUAL ESTILO EXCEL -->
-                <div class="area-tabela-estrutura">
-                    <table class="tabela-visual-excel">
-                        <thead>
-                            <tr>
-                                <th colspan="2" class="cab-verde">SOPRANO</th>
-                                <th rowspan="2" class="cab-mic">MIC</th>
-                                <th colspan="2" class="cab-verde">TENOR</th>
-                                <th rowspan="2" class="cab-mic">MIC</th>
-                                <th colspan="2" class="cab-azul">BASE</th>
-                                <th colspan="2" class="cab-azul">SOPRO</th>
-                            </tr>
-                            <tr>
-                                <th class="cab-verde" style="width: 20px;">#</th>
-                                <th class="cab-verde">Nome</th>
-                                <th class="cab-verde" style="width: 20px;">#</th>
-                                <th class="cab-verde">Nome</th>
-                                <th class="cab-azul" style="width: 20px;">#</th>
-                                <th class="cab-azul">Instrumento</th>
-                                <th class="cab-azul" style="width: 20px;">#</th>
-                                <th class="cab-azul">Instrumento</th>
-                            </tr>
-                        </thead>
-                        <tbody id="corpo-tabela-excel">
-                            <!-- O JavaScript vai preencher as linhas aqui -->
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- LADO DIREITO: O POOL DE DISPONÍVEIS -->
-                <div class="area-disponiveis">
-                    <h3>Disponíveis</h3>
-                    <p style="font-size: 12px; color: #666;">Clique no nome para ver as opções de alocação.</p>
-                    <div id="lista-disponiveis" class="pool-lista">
-                        Carregue um evento para ver...
-                    </div>
-                </div>
-            </div>
-        </main>
-
-    <!-- MODAL DE SELEÇÃO MÚLTIPLA -->
-    <div id="modal-selecao" class="modal-fundo escondido">
-        <div class="modal-conteudo">
-            <h3 id="titulo-selecao">Adicionar em Soprano</h3>
-            <p style="font-size: 12px; color: #666;">Marque quem deseja adicionar e clique em confirmar.</p>
-            
-            <div id="lista-checkbox-selecao" style="max-height: 300px; overflow-y: auto; margin-bottom: 15px; border: 1px solid #eee; padding: 5px;">
-                <!-- Checkboxes gerados via JS -->
-            </div>
-
-            <div class="modal-botoes" style="flex-direction: column; gap: 10px;">
-                <button class="btn-salvar" onclick="confirmarSelecaoMultipla()" style="width: 100%;">Adicionar Selecionados</button>
-                <button onclick="adicionarConvidadoManual()" style="width: 100%; background: #FFC107; color: #000; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold;">+ Adicionar Convidado (Manual)</button>
-                <button class="btn-cancelar" onclick="fecharModalSelecao()" style="width: 100%;">Cancelar</button>
-            </div>
-    
-        <!-- MODAL DE EVENTO -->
+    <!-- MODAL DE EVENTO -->
     <div id="modal-evento" class="modal-fundo escondido">
         <div class="modal-conteudo">
             <h3>Novo Evento</h3>
@@ -208,7 +189,25 @@
             </div>
         </div>
     </div>
-    
+
+    <!-- MODAL DE SELEÇÃO MÚLTIPLA -->
+    <div id="modal-selecao" class="modal-fundo escondido">
+        <div class="modal-conteudo">
+            <h3 id="titulo-selecao">Adicionar em Soprano</h3>
+            <p style="font-size: 12px; color: #666;">Marque quem deseja adicionar e clique em confirmar.</p>
+            
+            <div id="lista-checkbox-selecao" style="max-height: 300px; overflow-y: auto; margin-bottom: 15px; border: 1px solid #eee; padding: 5px;">
+                <!-- Checkboxes gerados via JS -->
+            </div>
+
+            <div class="modal-botoes" style="flex-direction: column; gap: 10px;">
+                <button class="btn-salvar" onclick="confirmarSelecaoMultipla()" style="width: 100%;">Adicionar Selecionados</button>
+                <button onclick="adicionarConvidadoManual()" style="width: 100%; background: #FFC107; color: #000; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold;">+ Adicionar Convidado (Manual)</button>
+                <button class="btn-cancelar" onclick="fecharModalSelecao()" style="width: 100%;">Cancelar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts do Firebase -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
@@ -217,4 +216,3 @@
     <script src="app.js"></script>
 </body>
 </html>
-
