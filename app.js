@@ -352,7 +352,7 @@ function carregarEstrutura() {
     });
 }
 
-function desenharTabelaExcel() {
+
 function desenharTabelaExcel() {
     const tbody = document.getElementById('corpo-tabela-excel');
     tbody.innerHTML = "";
