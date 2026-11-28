@@ -353,30 +353,23 @@ function carregarEstrutura() {
 }
 
 function desenharTabelaExcel() {
+function desenharTabelaExcel() {
     const tbody = document.getElementById('corpo-tabela-excel');
     tbody.innerHTML = "";
 
-    const configLinhas = [
-        { sop: 0, ten: 0, base: 'Teclado', sopro: 'Clarinete' },
-        { sop: 1, ten: 1, base: 'Bateria', sopro: 'Flauta' },
-        { sop: 2, ten: 2, base: 'Baixo Elétrico', sopro: 'Sax' },
-        { sop: 3, ten: 3, base: 'Violão', sopro: 'Trompete' },
-        { sop: 4, ten: 4, base: 'Guitarra', sopro: null },
-        { sop: 5, ten: 5, base: null, sopro: 'CORDAS: Violino' },
-        { sop: 6, ten: 6, base: null, sopro: null },
-        { sop: 7, ten: 7, base: null, sopro: null }
-    ];
-
+    // Função que desenha a célula (vazia ou preenchida)
     const renderCelula = (func, index) => {
         const p = estruturaAtual[func] && estruturaAtual[func][index];
         
         if (!p) {
+            // Célula vazia: clicar nela abre o modal passando a função
             return `<div onclick="abrirModalSelecao('${func}')" style="min-height:25px; width:100%; cursor:pointer;"></div>`;
         }
 
+        // Célula preenchida: mostra o nome e o botão de remover
         return `<div style="display:flex; justify-content:space-between; align-items:center; width: 100%;">
                     <span style="font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${p.nome}</span>
-                    <span onclick="removerAlocado('${func}', '${p.id}')" style="cursor:pointer; color:red; font-weight:bold; padding: 0 5px; font-size: 16px; display: inline-block;">×</span>
+                    <span onclick="removerAlocado('${func}', '${p.id}', ${index})" style="cursor:pointer; color:red; font-weight:bold; padding: 0 5px; font-size: 16px; display: inline-block;">×</span>
                 </div>`;
     };
 
@@ -384,37 +377,53 @@ function desenharTabelaExcel() {
          return estruturaAtual['Mic_' + func] && estruturaAtual['Mic_' + func][index] ? estruturaAtual['Mic_' + func][index].nome : "";
     };
 
-    configLinhas.forEach((linha, i) => {
+    // Vamos desenhar 8 linhas fixas
+    for (let i = 0; i < 8; i++) {
         const tr = document.createElement('tr');
         
+        // -- SOPRANO / CONTRALTO --
+        // Linhas 0 e 1 são Soprano. Linhas 2 e 3 são Contralto. 
+        // Mas para manter o visual, desenhamos o cabeçalho apenas na linha 0 e 2.
         if (i < 4) {
             const fSop = i < 2 ? 'Soprano' : 'Contralto';
-            tr.innerHTML += `<td class="cab-verde" style="font-size:10px;">${i===0 ? 'SOPRANO' : (i===1 ? 'CONTRALTO' : '')}</td>`;
+            // Só mostra o texto do cabeçalho na primeira linha de cada bloco
+            const labelSop = i === 0 ? 'SOPRANO' : (i === 2 ? 'CONTRALTO' : '');
+            tr.innerHTML += `<td class="cab-verde" style="font-size:10px;">${labelSop}</td>`;
             tr.innerHTML += `<td class="celula-nome">${renderCelula(fSop, i % 2)}</td>`;
             tr.innerHTML += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, '${fSop}', ${i%2})">${getMic(fSop, i % 2)}</td>`;
         } else {
             tr.innerHTML += `<td></td><td></td><td></td>`;
         }
 
+        // -- TENOR / BAIXO --
         if (i < 4) {
             const fTen = i < 2 ? 'Tenor' : 'Baixo';
-            tr.innerHTML += `<td class="cab-verde" style="font-size:10px;">${i===0 ? 'TENOR' : (i===1 ? 'BAIXO' : '')}</td>`;
+            const labelTen = i === 0 ? 'TENOR' : (i === 2 ? 'BAIXO' : '');
+            tr.innerHTML += `<td class="cab-verde" style="font-size:10px;">${labelTen}</td>`;
             tr.innerHTML += `<td class="celula-nome">${renderCelula(fTen, i % 2)}</td>`;
             tr.innerHTML += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, '${fTen}', ${i%2})">${getMic(fTen, i % 2)}</td>`;
         } else {
             tr.innerHTML += `<td></td><td></td><td></td>`;
         }
 
-        tr.innerHTML += `<td class="cab-azul" style="font-size:10px;">${linha.base || ''}</td>`;
-        tr.innerHTML += `<td class="celula-nome">${linha.base ? renderCelula(linha.base, 0) : ''}</td>`;
+        // -- BASE / SOPRO / CORDAS --
+        // Aqui cada instrumento ocupa uma linha fixa
+        const instrumentosBase = ['Teclado', 'Bateria', 'Baixo Elétrico', 'Violão', 'Guitarra', null, null, null];
+        const instrumentosSopro = ['Clarinete', 'Flauta', 'Sax', 'Trompete', null, 'Violino', null, null];
         
-        const funcSopro = linha.sopro ? linha.sopro.replace('CORDAS: ', '') : null;
-        tr.innerHTML += `<td class="cab-azul" style="font-size:10px;">${linha.sopro || ''}</td>`;
-        tr.innerHTML += `<td class="celula-nome">${funcSopro ? renderCelula(funcSopro, 0) : ''}</td>`;
+        const baseAtual = instrumentosBase[i];
+        const soproAtual = instrumentosSopro[i];
+
+        tr.innerHTML += `<td class="cab-azul" style="font-size:10px;">${baseAtual || ''}</td>`;
+        tr.innerHTML += `<td class="celula-nome">${baseAtual ? renderCelula(baseAtual, 0) : ''}</td>`;
+        
+        tr.innerHTML += `<td class="cab-azul" style="font-size:10px;">${soproAtual || ''}</td>`;
+        tr.innerHTML += `<td class="celula-nome">${soproAtual ? renderCelula(soproAtual, 0) : ''}</td>`;
 
         tbody.appendChild(tr);
-    });
+    }
 
+    // -- REGÊNCIA --
     const trReg = document.createElement('tr');
     trReg.innerHTML = `
         <td colspan="9" class="cab-vermelho" style="text-align:right;">REGÊNCIA:</td>
