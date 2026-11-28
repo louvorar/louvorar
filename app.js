@@ -1,12 +1,17 @@
 // 1. COLOQUE SUAS CHAVES REAIS DO FIREBASE AQUI
 const firebaseConfig = {
-  apiKey: "AIzaSyBctoENUqGBMTBVIuAEOr-zyMCK4-fLi5U",
+  apiKey: "AIzaSyBctoENUqGBMTBVIuAEOr-zyMCK4-fLi5U", // Usaremos essa mesma API Key para o Google Drive
   authDomain: "louvor-angra-dos-reis.firebaseapp.com",
   projectId: "louvor-angra-dos-reis",
   storageBucket: "louvor-angra-dos-reis.firebasestorage.app",
   messagingSenderId: "613690121412",
   appId: "1:613690121412:web:be62972614043421723d91"
 };
+
+// Configurações do Google Cloud para o Drive
+const GOOGLE_CLIENT_ID = "613690121412-bek74ig2s5dh15uglun47j2o9c4manlb.apps.googleusercontent.com";
+const GOOGLE_API_KEY = "AIzaSyBctoENUqGBMTBVIuAEOr-zyMCK4-fLi5U";
+let googleAccessToken = null;
 
 firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
@@ -48,7 +53,6 @@ function verificarPermissoes(emailLogado) {
             
             document.getElementById('btn-add-membro').style.display = "block";
             
-            // Se for Admin, libera a aba de Usuários
             if (meuNivelAcesso === 'admin') {
                 document.getElementById('aba-btn-usuarios').classList.remove('escondido');
             }
@@ -420,7 +424,7 @@ function desenharTabelaExcel() {
         }
         return `<div style="display:flex; justify-content:space-between; align-items:center; width: 100%; background: #fff;">
                     <span style="font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${p.nome}</span>
-                    <span onclick="removerAlocado('${func}', '${p.id}', ${index})" style="cursor:pointer; color:red; font-weight:bold; padding: 0 5px; font-size: 16px; display: inline-block;">×</span>
+                    <span onclick="removerAlocado('${func}', '${p.id}', ${index})" style="cursor:pointer; color:red; font-weight:bold; padding: 0 5px; font-size: 16px; display: inline-block;" class="btn-remover-pdf">×</span>
                 </div>`;
     };
 
@@ -666,7 +670,7 @@ function adicionarConvidadoManual() {
     desenharTabelaExcel();
 }
 
-// 9. LÓGICA DE GERENCIAMENTO DE USUÁRIOS (NOVA)
+// 9. LÓGICA DE GERENCIAMENTO DE USUÁRIOS
 function abrirModalUsuario() {
     document.getElementById('user-nome').value = "";
     document.getElementById('user-email').value = "";
@@ -689,19 +693,14 @@ function salvarUsuario() {
     if (!nome || !email || !senha) { alert("Preencha todos os campos."); return; }
     if (senha.length < 6) { alert("A senha deve ter no mínimo 6 caracteres."); return; }
 
-    // Se for admin ou admin_lider, o nivel no banco fica 'admin' (acesso total)
-    // O sistema guarda o grupo dele de qualquer forma, caso a gente precise no futuro.
     let nivelBanco = (nivel === 'admin' || nivel === 'admin_lider') ? 'admin' : 'lider';
     let ehLiderLocal = (nivel === 'lider' || nivel === 'admin_lider');
 
-    // TÉCNICA DO APP SECUNDÁRIO: 
-    // Inicializa uma segunda instância do Firebase para criar o usuário sem deslogar o admin atual.
     const secondaryApp = firebase.initializeApp(firebaseConfig, "Secondary");
     const secondaryAuth = secondaryApp.auth();
 
     secondaryAuth.createUserWithEmailAndPassword(email, senha)
         .then((userCredential) => {
-            // Salva os dados de permissão no banco principal
             return db.collection('usuarios').doc(email).set({
                 nome: nome,
                 nivel: nivelBanco,
@@ -754,7 +753,7 @@ function carregarUsuarios() {
 }
 
 function removerUsuario(email) {
-    if (confirm(`Remover o acesso de ${email}? Ele não poderá mais logar no sistema. (Obs: Para apagar completamente o login do Firebase, faça pelo console do Firebase).`)) {
+    if (confirm(`Remover o acesso de ${email}?`)) {
         db.collection('usuarios').doc(email).delete().then(() => {
             alert("Acesso removido do sistema!");
             carregarUsuarios();
@@ -762,5 +761,173 @@ function removerUsuario(email) {
             console.error("Erro ao remover usuário: ", error);
             alert("Erro ao remover acesso.");
         });
+    }
+}
+
+// ==========================================
+// 10. NOVA FUNCIONALIDADE: GERAR PDF E DRIVE
+// ==========================================
+
+// 10.1 GERAÇÃO BÁSICA (Tabela para PDF)
+async function gerarPDF() {
+    const idEvento = document.getElementById('select-evento-estrutura').value;
+    if (!idEvento) {
+        alert("Selecione um evento primeiro.");
+        return;
+    }
+
+    // Esconde os botões de remover (X) temporariamente para não aparecerem no PDF
+    const botoesX = document.querySelectorAll('.btn-remover-pdf');
+    botoesX.forEach(btn => btn.style.display = 'none');
+
+    const elemento = document.getElementById('area-tabela-para-pdf');
+    
+    // Configurações do html2pdf (modo paisagem)
+    const opt = {
+        margin:       10,
+        filename:     'Estrutura_Temporaria.pdf',
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'landscape' }
+    };
+
+    try {
+        // Gera o PDF em formato de ArrayBuffer (memória)
+        const pdfBlob = await html2pdf().set(opt).from(elemento).outputPdf('blob');
+        
+        // Pergunta se quer anexar partituras
+        const anexar = confirm("PDF da tabela gerado!\n\nDeseja anexar partituras do Google Drive a este PDF?");
+        
+        if (anexar) {
+            // Fluxo com Google Drive
+            await iniciarFluxoGoogleDrive(pdfBlob);
+        } else {
+            // Fluxo simples (só baixa a tabela)
+            const url = URL.createObjectURL(pdfBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'Estrutura_Evento.pdf';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    } catch (error) {
+        console.error("Erro ao gerar PDF base:", error);
+        alert("Ocorreu um erro ao gerar o PDF da tabela.");
+    } finally {
+        // Devolve os botões X
+        botoesX.forEach(btn => btn.style.display = 'inline-block');
+    }
+}
+
+// 10.2 FLUXO DO GOOGLE DRIVE
+async function iniciarFluxoGoogleDrive(pdfTabelaBlob) {
+    try {
+        // 1. Autenticação (OAuth 2.0)
+        const tokenClient = google.accounts.oauth2.initTokenClient({
+            client_id: GOOGLE_CLIENT_ID,
+            scope: 'https://www.googleapis.com/auth/drive.readonly',
+            callback: async (tokenResponse) => {
+                if (tokenResponse && tokenResponse.access_token) {
+                    googleAccessToken = tokenResponse.access_token;
+                    abrirGooglePicker(pdfTabelaBlob);
+                } else {
+                    alert("Não foi possível autenticar no Google. Verifique se permitiu pop-ups.");
+                }
+            },
+        });
+        tokenClient.requestAccessToken();
+    } catch (error) {
+        console.error("Erro no OAuth:", error);
+        alert("Erro ao tentar conectar com o Google Drive.");
+    }
+}
+
+// 10.3 GOOGLE PICKER (Janela para escolher os arquivos)
+function abrirGooglePicker(pdfTabelaBlob) {
+    gapi.load('client:picker', async () => {
+        try {
+            await gapi.client.init({
+                apiKey: GOOGLE_API_KEY,
+            });
+            
+            // Cria o Picker
+            const view = new google.picker.View(google.picker.ViewId.DOCS);
+            view.setMimeTypes("application/pdf"); // Apenas PDFs
+
+            const picker = new google.picker.PickerBuilder()
+                .enableFeature(google.picker.Feature.MULTISELECT_ENABLED) // Permite escolher vários
+                .setDeveloperKey(GOOGLE_API_KEY)
+                .setOAuthToken(googleAccessToken)
+                .addView(view)
+                .setCallback((data) => {
+                    if (data.action === google.picker.Action.PICKED) {
+                        const arquivos = data.docs; // Lista de arquivos escolhidos
+                        unirPDFs(pdfTabelaBlob, arquivos);
+                    } else if (data.action === google.picker.Action.CANCEL) {
+                        // Se cancelar, baixa só a tabela
+                        const url = URL.createObjectURL(pdfTabelaBlob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = 'Estrutura_Evento.pdf';
+                        a.click();
+                    }
+                })
+                .build();
+            picker.setVisible(true);
+
+        } catch (error) {
+            console.error("Erro no Picker:", error);
+            alert("Erro ao abrir a janela do Google Drive. Certifique-se de que a API Picker está ativada.");
+        }
+    });
+}
+
+// 10.4 JUNTAR OS ARQUIVOS (Tabela + Partituras)
+async function unirPDFs(pdfTabelaBlob, arquivosDrive) {
+    try {
+        alert("Baixando e juntando arquivos... Isso pode levar alguns segundos.");
+        
+        // Carrega as bibliotecas
+        const { PDFDocument } = PDFLib;
+        
+        // Cria um novo documento
+        const pdfFinal = await PDFDocument.create();
+        
+        // 1. Adiciona a Tabela (em modo paisagem)
+        const tabelaBuffer = await pdfTabelaBlob.arrayBuffer();
+        const docTabela = await PDFDocument.load(tabelaBuffer);
+        const paginasTabela = await pdfFinal.copyPages(docTabela, docTabela.getPageIndices());
+        paginasTabela.forEach(p => pdfFinal.addPage(p));
+        
+        // 2. Adiciona os PDFs do Drive
+        for (const arquivo of arquivosDrive) {
+            // Baixa o arquivo via Drive API
+            const response = await fetch(`https://www.googleapis.com/drive/v3/files/${arquivo.id}?alt=media`, {
+                headers: { Authorization: `Bearer ${googleAccessToken}` }
+            });
+            if (!response.ok) throw new Error(`Erro ao baixar ${arquivo.name}`);
+            
+            const arrayBuffer = await response.arrayBuffer();
+            const docDrive = await PDFDocument.load(arrayBuffer);
+            
+            const paginasDrive = await pdfFinal.copyPages(docDrive, docDrive.getPageIndices());
+            paginasDrive.forEach(p => pdfFinal.addPage(p));
+        }
+        
+        // 3. Salva e baixa o arquivo final
+        const pdfBytes = await pdfFinal.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'Estrutura_Completa.pdf';
+        a.click();
+        
+        alert("PDF gerado com sucesso!");
+        
+    } catch (error) {
+        console.error("Erro ao juntar PDFs:", error);
+        alert("Erro ao juntar os arquivos: " + error.message);
     }
 }
