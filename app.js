@@ -339,7 +339,7 @@ function carregarEstrutura() {
             for (let func in estruturaAtual) {
                 if (estruturaAtual[func] && Array.isArray(estruturaAtual[func])) {
                     estruturaAtual[func].forEach(p => {
-                        if(p && p.id) pessoasAlocadas.push(p.id);
+                        if(p && p.id && !p.id.startsWith('convidado_')) pessoasAlocadas.push(p.id);
                     });
                 }
             }
@@ -352,21 +352,17 @@ function carregarEstrutura() {
     });
 }
 
-
 function desenharTabelaExcel() {
     const tbody = document.getElementById('corpo-tabela-excel');
     tbody.innerHTML = "";
 
-    // Função que desenha a célula (vazia ou preenchida)
     const renderCelula = (func, index) => {
         const p = estruturaAtual[func] && estruturaAtual[func][index];
         
         if (!p) {
-            // Célula vazia: clicar nela abre o modal passando a função
             return `<div onclick="abrirModalSelecao('${func}')" style="min-height:25px; width:100%; cursor:pointer;"></div>`;
         }
 
-        // Célula preenchida: mostra o nome e o botão de remover
         return `<div style="display:flex; justify-content:space-between; align-items:center; width: 100%;">
                     <span style="font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${p.nome}</span>
                     <span onclick="removerAlocado('${func}', '${p.id}', ${index})" style="cursor:pointer; color:red; font-weight:bold; padding: 0 5px; font-size: 16px; display: inline-block;">×</span>
@@ -377,16 +373,11 @@ function desenharTabelaExcel() {
          return estruturaAtual['Mic_' + func] && estruturaAtual['Mic_' + func][index] ? estruturaAtual['Mic_' + func][index].nome : "";
     };
 
-    // Vamos desenhar 8 linhas fixas
     for (let i = 0; i < 8; i++) {
         const tr = document.createElement('tr');
         
-        // -- SOPRANO / CONTRALTO --
-        // Linhas 0 e 1 são Soprano. Linhas 2 e 3 são Contralto. 
-        // Mas para manter o visual, desenhamos o cabeçalho apenas na linha 0 e 2.
         if (i < 4) {
             const fSop = i < 2 ? 'Soprano' : 'Contralto';
-            // Só mostra o texto do cabeçalho na primeira linha de cada bloco
             const labelSop = i === 0 ? 'SOPRANO' : (i === 2 ? 'CONTRALTO' : '');
             tr.innerHTML += `<td class="cab-verde" style="font-size:10px;">${labelSop}</td>`;
             tr.innerHTML += `<td class="celula-nome">${renderCelula(fSop, i % 2)}</td>`;
@@ -395,7 +386,6 @@ function desenharTabelaExcel() {
             tr.innerHTML += `<td></td><td></td><td></td>`;
         }
 
-        // -- TENOR / BAIXO --
         if (i < 4) {
             const fTen = i < 2 ? 'Tenor' : 'Baixo';
             const labelTen = i === 0 ? 'TENOR' : (i === 2 ? 'BAIXO' : '');
@@ -406,8 +396,6 @@ function desenharTabelaExcel() {
             tr.innerHTML += `<td></td><td></td><td></td>`;
         }
 
-        // -- BASE / SOPRO / CORDAS --
-        // Aqui cada instrumento ocupa uma linha fixa
         const instrumentosBase = ['Teclado', 'Bateria', 'Baixo Elétrico', 'Violão', 'Guitarra', null, null, null];
         const instrumentosSopro = ['Clarinete', 'Flauta', 'Sax', 'Trompete', null, 'Violino', null, null];
         
@@ -423,7 +411,6 @@ function desenharTabelaExcel() {
         tbody.appendChild(tr);
     }
 
-    // -- REGÊNCIA --
     const trReg = document.createElement('tr');
     trReg.innerHTML = `
         <td colspan="9" class="cab-vermelho" style="text-align:right;">REGÊNCIA:</td>
@@ -496,7 +483,7 @@ function abrirModalSelecao(funcao) {
     const container = document.getElementById('lista-checkbox-selecao');
     container.innerHTML = "";
 
-    filtrados.forEach((p, index) => {
+    filtrados.forEach((p) => {
         const obs = p.obs ? ` ⚠️ (${p.obs})` : '';
         container.innerHTML += `
             <label style="display:flex; align-items:center; padding:10px; border-bottom:1px solid #eee; cursor:pointer;">
@@ -547,15 +534,14 @@ function salvarMic(valor, funcao, index) {
     estruturaAtual['Mic_' + funcao][index] = { nome: valor };
 }
 
-// ESTA É A FUNÇÃO CORRIGIDA (Apenas uma, e chamando as funções certas)
 function removerAlocado(funcao, idPessoa, index) {
     if (estruturaAtual[funcao] && estruturaAtual[funcao][index]) {
-        // Define a posição como nula para manter a linha vazia
         estruturaAtual[funcao][index] = null; 
-        // Limpa possíveis posições vazias no final do array
         estruturaAtual[funcao] = estruturaAtual[funcao].filter(p => p !== null);
     }
-    pessoasAlocadas = pessoasAlocadas.filter(id => id !== idPessoa);
+    if (idPessoa && !idPessoa.startsWith('convidado_')) {
+        pessoasAlocadas = pessoasAlocadas.filter(id => id !== idPessoa);
+    }
     desenharTabelaExcel();
     desenharPoolDisponiveis();
 }
@@ -571,19 +557,17 @@ function salvarEstrutura() {
         alert("Erro ao salvar.");
     });
 }
-  function adicionarConvidadoManual() {
+
+function adicionarConvidadoManual() {
     const nomeConvidado = prompt("Digite o nome do convidado:");
     if (!nomeConvidado) return;
 
     if (!estruturaAtual[funcaoSelecionando]) estruturaAtual[funcaoSelecionando] = [];
     
-    // Gera um ID aleatório para o convidado para podermos removê-lo depois
     const idFake = 'convidado_' + Date.now();
     
     estruturaAtual[funcaoSelecionando].push({ id: idFake, nome: nomeConvidado });
     
     fecharModalSelecao();
     desenharTabelaExcel();
-    
-    // Convidados não entram no pool de disponíveis, então não precisa atualizar o pool.
-  }
+}
