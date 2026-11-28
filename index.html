@@ -29,7 +29,6 @@
             <button id="aba-btn-membros" class="aba-ativa" onclick="mostrarAba('membros')">Membros</button>
             <button id="aba-btn-eventos" onclick="mostrarAba('eventos')">Eventos</button>
             <button id="aba-btn-estrutura" onclick="mostrarAba('estrutura')">Montar Estrutura</button>
-            <!-- Aba de Usuários (Só aparece para Admin) -->
             <button id="aba-btn-usuarios" class="escondido" onclick="mostrarAba('usuarios')">Usuários</button>
         </nav>
 
@@ -95,10 +94,12 @@
                     <option value="">Carregando...</option>
                 </select>
                 <button onclick="salvarEstrutura()" style="background: #4CAF50; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-left: auto;">Salvar Escala</button>
+                <!-- Novo Botão de PDF -->
+                <button onclick="gerarPDF()" style="background: #2196F3; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold;">Baixar PDF</button>
             </div>
 
             <div class="painel-estrutura">
-                <div class="area-tabela-estrutura">
+                <div class="area-tabela-estrutura" id="area-tabela-para-pdf">
                     <!-- Tabela gerada via JS -->
                 </div>
 
@@ -253,6 +254,14 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     
+    <!-- Bibliotecas para gerar e juntar PDFs -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+    
+    <!-- APIs do Google (Drive Picker) -->
+    <script src="https://apis.google.com/js/api.js"></script>
+    <script src="https://accounts.google.com/gsi/client"></script>
+
     <script src="app.js"></script>
 </body>
 </html>
