@@ -548,12 +548,14 @@ function salvarMic(valor, funcao, index) {
 }
 
 // ESTA É A FUNÇÃO CORRIGIDA (Apenas uma, e chamando as funções certas)
-function removerAlocado(funcao, idPessoa) {
-    if (estruturaAtual[funcao]) {
-        estruturaAtual[funcao] = estruturaAtual[funcao].filter(p => p.id !== idPessoa);
+function removerAlocado(funcao, idPessoa, index) {
+    if (estruturaAtual[funcao] && estruturaAtual[funcao][index]) {
+        // Define a posição como nula para manter a linha vazia
+        estruturaAtual[funcao][index] = null; 
+        // Limpa possíveis posições vazias no final do array
+        estruturaAtual[funcao] = estruturaAtual[funcao].filter(p => p !== null);
     }
     pessoasAlocadas = pessoasAlocadas.filter(id => id !== idPessoa);
-    
     desenharTabelaExcel();
     desenharPoolDisponiveis();
 }
@@ -569,3 +571,19 @@ function salvarEstrutura() {
         alert("Erro ao salvar.");
     });
 }
+  function adicionarConvidadoManual() {
+    const nomeConvidado = prompt("Digite o nome do convidado:");
+    if (!nomeConvidado) return;
+
+    if (!estruturaAtual[funcaoSelecionando]) estruturaAtual[funcaoSelecionando] = [];
+    
+    // Gera um ID aleatório para o convidado para podermos removê-lo depois
+    const idFake = 'convidado_' + Date.now();
+    
+    estruturaAtual[funcaoSelecionando].push({ id: idFake, nome: nomeConvidado });
+    
+    fecharModalSelecao();
+    desenharTabelaExcel();
+    
+    // Convidados não entram no pool de disponíveis, então não precisa atualizar o pool.
+  }
