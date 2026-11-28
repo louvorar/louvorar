@@ -14,6 +14,7 @@ const db = firebase.firestore();
 
 // Variáveis de Controle
 let idMembroEditando = null;
+let idEventoEditando = null; // NOVO: Para controlar a edição de eventos
 let meuNivelAcesso = "visitante";
 let meuGrupoLocal = "nenhum";
 let abaMembrosAtual = "locais"; 
@@ -217,16 +218,39 @@ function mostrarAba(aba) {
     }
 }
 
-// 7. LÓGICA DE EVENTOS
-function abrirModalEvento() {
+// 7. LÓGICA DE EVENTOS (CRIAR, EDITAR, EXCLUIR)
+function abrirModalEvento(id = null) {
+    idEventoEditando = id;
+    
+    // Limpa os campos
     document.getElementById('evento-titulo').value = "";
     document.getElementById('evento-data').value = "";
     document.getElementById('evento-prazo').value = "";
+
+    const tituloModal = document.querySelector('#modal-evento h3');
+
+    if (id) {
+        // Modo Edição: busca os dados antigos
+        tituloModal.innerText = "Editar Evento";
+        db.collection('eventos').doc(id).get().then(doc => {
+            if (doc.exists) {
+                const ev = doc.data();
+                document.getElementById('evento-titulo').value = ev.titulo;
+                document.getElementById('evento-data').value = ev.data;
+                document.getElementById('evento-prazo').value = ev.prazo;
+            }
+        });
+    } else {
+        // Modo Criação
+        tituloModal.innerText = "Novo Evento";
+    }
+    
     document.getElementById('modal-evento').classList.remove('escondido');
 }
 
 function fecharModalEvento() {
     document.getElementById('modal-evento').classList.add('escondido');
+    idEventoEditando = null;
 }
 
 function salvarEvento() {
@@ -236,13 +260,46 @@ function salvarEvento() {
 
     if (!titulo || !data || !prazo) { alert("Preencha todos os campos do evento."); return; }
 
-    db.collection('eventos').add({
-        titulo: titulo, data: data, prazo: prazo
-    }).then(() => {
-        alert("Evento criado com sucesso!"); fecharModalEvento(); carregarEventos();
-    }).catch((error) => {
-        console.error("Erro ao criar evento: ", error); alert("Erro ao criar evento.");
-    });
+    const dadosEvento = {
+        titulo: titulo, 
+        data: data, 
+        prazo: prazo,
+        criadorEmail: auth.currentUser ? auth.currentUser.email : "desconhecido" // Salva quem criou
+    };
+
+    if (idEventoEditando) {
+        // Atualiza evento existente
+        db.collection('eventos').doc(idEventoEditando).update(dadosEvento).then(() => {
+            alert("Evento atualizado com sucesso!"); 
+            fecharModalEvento(); 
+            carregarEventos();
+        }).catch((error) => {
+            console.error("Erro ao atualizar evento: ", error); 
+            alert("Erro ao atualizar evento.");
+        });
+    } else {
+        // Cria novo evento
+        db.collection('eventos').add(dadosEvento).then(() => {
+            alert("Evento criado com sucesso!"); 
+            fecharModalEvento(); 
+            carregarEventos();
+        }).catch((error) => {
+            console.error("Erro ao criar evento: ", error); 
+            alert("Erro ao criar evento.");
+        });
+    }
+}
+
+function excluirEvento(id, titulo) {
+    if (confirm(`Tem certeza que deseja excluir o evento "${titulo}"?\n\nAviso: A escala e as respostas de disponibilidade deste evento não serão apagadas automaticamente.`)) {
+        db.collection('eventos').doc(id).delete().then(() => {
+            alert("Evento excluído!");
+            carregarEventos();
+        }).catch((error) => {
+            console.error("Erro ao excluir evento: ", error);
+            alert("Erro ao excluir evento.");
+        });
+    }
 }
 
 function carregarEventos() {
@@ -256,22 +313,36 @@ function carregarEventos() {
             return;
         }
 
+        const emailUsuario = auth.currentUser ? auth.currentUser.email : "";
+
         querySnapshot.forEach((doc) => {
             const evento = doc.data();
             const dataFormatada = evento.data.split('-').reverse().join('/');
+            
             let prazoFormatado = evento.prazo.replace('T', ' '); 
             if (prazoFormatado) {
                 const partes = prazoFormatado.split(' ')[0].split('-');
                 prazoFormatado = `${partes[2]}/${partes[1]}/${partes[0]} às ${prazoFormatado.split(' ')[1]}`;
             }
+            
             const linkPublico = window.location.origin + window.location.pathname.replace('index.html', '') + 'disponibilidade.html?evento=' + doc.id;
+
+            // Lógica de Permissão: É Admin OU é o criador do evento?
+            let botoesAcao = `<button onclick="copiarLink('${linkPublico}')" style="background:#4CAF50; color:white; border:none; padding:5px 10px; border-radius:4px; cursor:pointer; margin-right: 5px;">Copiar Link</button>`;
+            
+            if (meuNivelAcesso === 'admin' || evento.criadorEmail === emailUsuario) {
+                botoesAcao += `
+                    <button onclick="abrirModalEvento('${doc.id}')" style="cursor:pointer; border:none; background:none; font-size:16px; margin-right: 5px;">✏️</button>
+                    <button onclick="excluirEvento('${doc.id}', '${evento.titulo}')" style="cursor:pointer; border:none; background:none; font-size:16px;">🗑️</button>
+                `;
+            }
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
                 <td>${evento.titulo}</td>
                 <td>${dataFormatada}</td>
                 <td>${prazoFormatado}</td>
-                <td><button onclick="copiarLink('${linkPublico}')" style="background:#4CAF50; color:white; border:none; padding:5px 10px; border-radius:4px; cursor:pointer;">Copiar Link</button></td>
+                <td style="white-space: nowrap;">${botoesAcao}</td>
             `;
             tabela.appendChild(tr);
         });
@@ -366,7 +437,6 @@ function desenharTabelaExcel() {
                 </div>`;
     };
 
-    // Função para buscar o MIC gravado (ou vazio)
     const getMic = (func, index) => {
          return estruturaAtual['Mic_' + func] && estruturaAtual['Mic_' + func][index] ? estruturaAtual['Mic_' + func][index].nome : "";
     };
@@ -376,10 +446,8 @@ function desenharTabelaExcel() {
     const qtdTen = (estruturaAtual['Tenor'] || []).length;
     const qtdBai = (estruturaAtual['Baixo'] || []).length;
     
-    // Garante no mínimo 3 linhas vazias
     const maxVozes = Math.max(qtdSop, qtdCon, qtdTen, qtdBai, 3);
 
-    // O cabeçalho agora tem 8 colunas (MIC e Nome para cada voz)
     let html = `
     <table class="tabela-visual-excel">
         <thead>
@@ -403,33 +471,26 @@ function desenharTabelaExcel() {
         <tbody>
     `;
 
-    // Renderiza as linhas das Vozes
     for (let i = 0; i < maxVozes; i++) {
         html += `<tr>`;
         
-        // SOPRANO
         html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Soprano', ${i})" style="background:#fafafa; font-size:11px; text-align:center;">${getMic('Soprano', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Soprano', i)}</td>`;
         
-        // CONTRALTO
         html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Contralto', ${i})" style="background:#fafafa; font-size:11px; text-align:center;">${getMic('Contralto', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Contralto', i)}</td>`;
         
-        // TENOR
         html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Tenor', ${i})" style="background:#fafafa; font-size:11px; text-align:center;">${getMic('Tenor', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Tenor', i)}</td>`;
         
-        // BAIXO
         html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Baixo', ${i})" style="background:#fafafa; font-size:11px; text-align:center;">${getMic('Baixo', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Baixo', i)}</td>`;
         
         html += `</tr>`;
     }
 
-    // Linha separadora
     html += `<tr><td colspan="8" style="background:#333; height: 5px; padding:0; border:none;"></td></tr>`;
 
-    // Renderiza os Instrumentos (Agora em 8 colunas)
     const todosInstrumentos = [
         { nome: 'Teclado', tipo: 'Base' }, { nome: 'Clarinete', tipo: 'Sopro' },
         { nome: 'Bateria', tipo: 'Base' }, { nome: 'Flauta', tipo: 'Sopro' },
@@ -444,12 +505,10 @@ function desenharTabelaExcel() {
         
         html += `<tr>`;
         
-        // Instrumento 1
         html += `<td class="cab-azul" style="width: 50px; font-size: 9px; font-weight:bold;">${inst1.tipo}</td>`;
         html += `<td class="cab-azul" style="font-weight:bold; font-size:10px; text-align:right;">${inst1.nome}</td>`;
         html += `<td colspan="2" class="celula-nome">${renderCelula(inst1.nome, 0)}</td>`;
         
-        // Instrumento 2
         if (inst2) {
             html += `<td class="cab-azul" style="width: 50px; font-size: 9px; font-weight:bold;">${inst2.tipo}</td>`;
             html += `<td class="cab-azul" style="font-weight:bold; font-size:10px; text-align:right;">${inst2.nome}</td>`;
@@ -461,7 +520,6 @@ function desenharTabelaExcel() {
         html += `</tr>`;
     }
 
-    // Regência (Faixa vermelha à esquerda alinhada com Soprano, Nome grande à direita)
     html += `
         <tr>
             <td colspan="2" class="cab-vermelho" style="text-align:left; font-weight:bold; padding-left:10px;">REGÊNCIA:</td>
@@ -584,7 +642,6 @@ function confirmarSelecaoMultipla() {
     desenharPoolDisponiveis();
 }
 
-// Salva o valor digitado no campo MIC
 function salvarMic(valor, funcao, index) {
     if(!estruturaAtual['Mic_' + funcao]) estruturaAtual['Mic_' + funcao] = [];
     estruturaAtual['Mic_' + funcao][index] = { nome: valor };
