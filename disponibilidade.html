@@ -6,7 +6,6 @@
     <title>Confirmar Presença - Escalas</title>
     <link rel="stylesheet" href="style.css">
     <style>
-        /* Estilos específicos só para esta página */
         .container-publico {
             max-width: 500px;
             margin: 20px auto;
@@ -38,7 +37,6 @@
         
         <div id="area-formulario">
             <div class="info-evento" id="info-evento">
-                <!-- Nome do evento vai aparecer aqui via JS -->
                 Carregando evento...
             </div>
 
@@ -47,7 +45,6 @@
             
             <div id="lista-sugestoes" class="lista-sugestoes"></div>
 
-            <!-- Área que só aparece depois que a pessoa se seleciona -->
             <div id="area-resposta" class="escondido">
                 <h3 style="text-align: center;">Olá, <span id="nome-selecionado" style="color: var(--azul-cordas);"></span>!</h3>
                 <p style="text-align: center;">Você poderá participar deste evento?</p>
@@ -65,17 +62,15 @@
 
         <div id="area-sucesso" class="escondido mensagem-sucesso">
             ✅ Resposta registrada com sucesso!<br><br>
-            Obrigado por ajudar a montar a escala!
+            Obrigado por ajudar a montar a escala!<br>
+            <small>Se precisar mudar, é só atualizar a página e responder de novo.</small>
         </div>
     </div>
 
-    <!-- Scripts do Firebase (o mesmo do painel) -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
     
-    <!-- Lógica específica do link público -->
     <script>
-        // COLE SUAS CHAVES AQUI NOVAMENTE (O site público também precisa conectar)
         const firebaseConfig = {
               apiKey: "AIzaSyBctoENUqGBMTBVIuAEOr-zyMCK4-fLi5U",
               authDomain: "louvor-angra-dos-reis.firebaseapp.com",
@@ -88,13 +83,11 @@
         firebase.initializeApp(firebaseConfig);
         const db = firebase.firestore();
 
-        // Variáveis de controle
         let membroSelecionadoId = null;
         let membroSelecionadoNome = "";
         let opcaoSelecionada = "";
         let idEventoAtual = "";
 
-        // Pega o ID do evento na URL (ex: disponibilidade.html?evento=12345)
         const urlParams = new URLSearchParams(window.location.search);
         idEventoAtual = urlParams.get('evento');
 
@@ -103,13 +96,11 @@
             document.getElementById('area-resposta').classList.add('escondido');
             document.getElementById('busca-nome').disabled = true;
         } else {
-            // Busca as informações do evento no banco para mostrar o nome
             db.collection('eventos').doc(idEventoAtual).get().then((doc) => {
                 if (doc.exists) {
                     const evento = doc.data();
                     document.getElementById('info-evento').innerHTML = `<strong>${evento.titulo}</strong><br>Data: ${evento.data}`;
                     
-                    // Verifica se o prazo já expirou
                     const hoje = new Date();
                     const prazo = new Date(evento.prazo);
                     if (hoje > prazo) {
@@ -123,7 +114,6 @@
             });
         }
 
-        // Função de busca de membros (Autocomplete simples)
         function buscarMembro() {
             const termo = document.getElementById('busca-nome').value.toLowerCase();
             const lista = document.getElementById('lista-sugestoes');
@@ -134,7 +124,6 @@
             }
 
             lista.innerHTML = "";
-            // Busca no Firestore (traz os primeiros 50 para não pesar no celular)
             db.collection('membros').get().then((snapshot) => {
                 let encontrados = 0;
                 snapshot.forEach((doc) => {
@@ -153,7 +142,6 @@
                     lista.style.display = 'block';
                 } else {
                     lista.style.display = 'none';
-                    // Se não achar, avisa
                     const div = document.createElement('div');
                     div.className = 'item-sugestao';
                     div.style.color = "red";
@@ -175,7 +163,6 @@
 
         function selecionarOpcao(opcao) {
             opcaoSelecionada = opcao;
-            // Reseta os botões
             document.getElementById('btn-sim').classList.remove('selecionado');
             document.getElementById('btn-nao').classList.remove('selecionado');
             
@@ -194,8 +181,10 @@
 
             const observacao = document.getElementById('obs').value;
 
-            // Salva na coleção 'disponibilidades' no Firestore
-            db.collection('disponibilidades').add({
+            // Usa .doc(idEvento + '_' + idMembro) para sobrescrever a resposta anterior
+            const docId = `${idEventoAtual}_${membroSelecionadoId}`;
+            
+            db.collection('disponibilidades').doc(docId).set({
                 idEvento: idEventoAtual,
                 idMembro: membroSelecionadoId,
                 nomeMembro: membroSelecionadoNome,
@@ -203,7 +192,6 @@
                 observacao: observacao,
                 dataResposta: new Date()
             }).then(() => {
-                // Esconde o formulário e mostra o sucesso
                 document.getElementById('area-formulario').classList.add('escondido');
                 document.getElementById('area-sucesso').classList.remove('escondido');
             }).catch((error) => {
