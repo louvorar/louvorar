@@ -14,7 +14,7 @@ const db = firebase.firestore();
 
 // Variáveis de Controle
 let idMembroEditando = null;
-let idEventoEditando = null; // NOVO: Para controlar a edição de eventos
+let idEventoEditando = null; 
 let meuNivelAcesso = "visitante";
 let meuGrupoLocal = "nenhum";
 let abaMembrosAtual = "locais"; 
@@ -45,7 +45,13 @@ function verificarPermissoes(emailLogado) {
             const dados = doc.data();
             meuNivelAcesso = dados.nivel; 
             meuGrupoLocal = dados.grupoLocal; 
+            
             document.getElementById('btn-add-membro').style.display = "block";
+            
+            // Se for Admin, libera a aba de Usuários
+            if (meuNivelAcesso === 'admin') {
+                document.getElementById('aba-btn-usuarios').classList.remove('escondido');
+            }
         } else {
             meuNivelAcesso = "visitante";
         }
@@ -62,6 +68,7 @@ function fazerLogout() {
         document.getElementById('tela-login').classList.remove('escondido');
         document.getElementById('email').value = "";
         document.getElementById('senha').value = "";
+        document.getElementById('aba-btn-usuarios').classList.add('escondido');
         meuNivelAcesso = "visitante";
     });
 }
@@ -75,7 +82,7 @@ auth.onAuthStateChanged((user) => {
     }
 });
 
-// 3. LÓGICA DAS SUB-ABAS
+// 3. LÓGICA DAS SUB-ABAS DE MEMBROS
 function mudarSubAba(aba) {
     abaMembrosAtual = aba;
     document.getElementById('sub-aba-locais').classList.remove('ativa');
@@ -199,9 +206,12 @@ function mostrarAba(aba) {
     document.getElementById('conteudo-membros').classList.add('escondido');
     document.getElementById('conteudo-eventos').classList.add('escondido');
     document.getElementById('conteudo-estrutura').classList.add('escondido');
+    document.getElementById('conteudo-usuarios').classList.add('escondido');
+    
     document.getElementById('aba-btn-membros').classList.remove('aba-ativa');
     document.getElementById('aba-btn-eventos').classList.remove('aba-ativa');
     document.getElementById('aba-btn-estrutura').classList.remove('aba-ativa');
+    document.getElementById('aba-btn-usuarios').classList.remove('aba-ativa');
 
     if (aba === 'membros') {
         document.getElementById('conteudo-membros').classList.remove('escondido');
@@ -215,22 +225,22 @@ function mostrarAba(aba) {
         document.getElementById('conteudo-estrutura').classList.remove('escondido');
         document.getElementById('aba-btn-estrutura').classList.add('aba-ativa');
         carregarSelectEventos();
+    } else if (aba === 'usuarios') {
+        document.getElementById('conteudo-usuarios').classList.remove('escondido');
+        document.getElementById('aba-btn-usuarios').classList.add('aba-ativa');
+        carregarUsuarios();
     }
 }
 
-// 7. LÓGICA DE EVENTOS (CRIAR, EDITAR, EXCLUIR)
+// 7. LÓGICA DE EVENTOS
 function abrirModalEvento(id = null) {
     idEventoEditando = id;
-    
-    // Limpa os campos
     document.getElementById('evento-titulo').value = "";
     document.getElementById('evento-data').value = "";
     document.getElementById('evento-prazo').value = "";
-
     const tituloModal = document.querySelector('#modal-evento h3');
 
     if (id) {
-        // Modo Edição: busca os dados antigos
         tituloModal.innerText = "Editar Evento";
         db.collection('eventos').doc(id).get().then(doc => {
             if (doc.exists) {
@@ -241,10 +251,8 @@ function abrirModalEvento(id = null) {
             }
         });
     } else {
-        // Modo Criação
         tituloModal.innerText = "Novo Evento";
     }
-    
     document.getElementById('modal-evento').classList.remove('escondido');
 }
 
@@ -261,44 +269,26 @@ function salvarEvento() {
     if (!titulo || !data || !prazo) { alert("Preencha todos os campos do evento."); return; }
 
     const dadosEvento = {
-        titulo: titulo, 
-        data: data, 
-        prazo: prazo,
-        criadorEmail: auth.currentUser ? auth.currentUser.email : "desconhecido" // Salva quem criou
+        titulo: titulo, data: data, prazo: prazo,
+        criadorEmail: auth.currentUser ? auth.currentUser.email : "desconhecido"
     };
 
     if (idEventoEditando) {
-        // Atualiza evento existente
         db.collection('eventos').doc(idEventoEditando).update(dadosEvento).then(() => {
-            alert("Evento atualizado com sucesso!"); 
-            fecharModalEvento(); 
-            carregarEventos();
-        }).catch((error) => {
-            console.error("Erro ao atualizar evento: ", error); 
-            alert("Erro ao atualizar evento.");
-        });
+            alert("Evento atualizado!"); fecharModalEvento(); carregarEventos();
+        }).catch((error) => console.error("Erro ao atualizar evento: ", error));
     } else {
-        // Cria novo evento
         db.collection('eventos').add(dadosEvento).then(() => {
-            alert("Evento criado com sucesso!"); 
-            fecharModalEvento(); 
-            carregarEventos();
-        }).catch((error) => {
-            console.error("Erro ao criar evento: ", error); 
-            alert("Erro ao criar evento.");
-        });
+            alert("Evento criado!"); fecharModalEvento(); carregarEventos();
+        }).catch((error) => console.error("Erro ao criar evento: ", error));
     }
 }
 
 function excluirEvento(id, titulo) {
-    if (confirm(`Tem certeza que deseja excluir o evento "${titulo}"?\n\nAviso: A escala e as respostas de disponibilidade deste evento não serão apagadas automaticamente.`)) {
+    if (confirm(`Excluir o evento "${titulo}"?`)) {
         db.collection('eventos').doc(id).delete().then(() => {
-            alert("Evento excluído!");
-            carregarEventos();
-        }).catch((error) => {
-            console.error("Erro ao excluir evento: ", error);
-            alert("Erro ao excluir evento.");
-        });
+            alert("Evento excluído!"); carregarEventos();
+        }).catch((error) => console.error("Erro ao excluir evento: ", error));
     }
 }
 
@@ -318,16 +308,13 @@ function carregarEventos() {
         querySnapshot.forEach((doc) => {
             const evento = doc.data();
             const dataFormatada = evento.data.split('-').reverse().join('/');
-            
             let prazoFormatado = evento.prazo.replace('T', ' '); 
             if (prazoFormatado) {
                 const partes = prazoFormatado.split(' ')[0].split('-');
                 prazoFormatado = `${partes[2]}/${partes[1]}/${partes[0]} às ${prazoFormatado.split(' ')[1]}`;
             }
-            
             const linkPublico = window.location.origin + window.location.pathname.replace('index.html', '') + 'disponibilidade.html?evento=' + doc.id;
 
-            // Lógica de Permissão: É Admin OU é o criador do evento?
             let botoesAcao = `<button onclick="copiarLink('${linkPublico}')" style="background:#4CAF50; color:white; border:none; padding:5px 10px; border-radius:4px; cursor:pointer; margin-right: 5px;">Copiar Link</button>`;
             
             if (meuNivelAcesso === 'admin' || evento.criadorEmail === emailUsuario) {
@@ -359,9 +346,9 @@ function copiarLink(texto) {
     textArea.select();
     try {
         document.execCommand('copy');
-        alert("Link copiado! Agora é só colar no grupo do WhatsApp.");
+        alert("Link copiado! Já pode colar no WhatsApp.");
     } catch (err) {
-        prompt("Não foi possível copiar automaticamente. Copie o link abaixo:", texto);
+        prompt("Copie o link manualmente:", texto);
     }
     document.body.removeChild(textArea);
 }
@@ -504,7 +491,6 @@ function desenharTabelaExcel() {
         const inst2 = todosInstrumentos[i+1];
         
         html += `<tr>`;
-        
         html += `<td class="cab-azul" style="width: 50px; font-size: 9px; font-weight:bold;">${inst1.tipo}</td>`;
         html += `<td class="cab-azul" style="font-weight:bold; font-size:10px; text-align:right;">${inst1.nome}</td>`;
         html += `<td colspan="2" class="celula-nome">${renderCelula(inst1.nome, 0)}</td>`;
@@ -516,7 +502,6 @@ function desenharTabelaExcel() {
         } else {
             html += `<td colspan="4"></td>`;
         }
-        
         html += `</tr>`;
     }
 
@@ -526,9 +511,7 @@ function desenharTabelaExcel() {
             <td colspan="6" class="celula-nome" style="background:#ffcccc;">${renderCelula('Regência', 0)}</td>
         </tr>
     `;
-
     html += `</tbody></table>`;
-    
     container.innerHTML = html;
 }
 
@@ -582,7 +565,6 @@ function alocarPessoa(funcao, pessoa) {
     desenharPoolDisponiveis();
 }
 
-// --- SISTEMA DE MÚLTIPLA SELEÇÃO ---
 function abrirModalSelecao(funcao) {
     funcaoSelecionando = funcao;
     const filtrados = disponiveisEvento.filter(p => !pessoasAlocadas.includes(p.id) && p.funcoes.includes(funcao));
@@ -672,20 +654,113 @@ function salvarEstrutura() {
 }
 
 function adicionarConvidadoManual() {
-    if (!funcaoSelecionando) {
-        alert("Erro: Selecione uma função primeiro.");
-        return;
-    }
-    
+    if (!funcaoSelecionando) return;
     const nomeConvidado = prompt("Digite o nome do convidado:");
     if (!nomeConvidado) return;
 
     if (!estruturaAtual[funcaoSelecionando]) estruturaAtual[funcaoSelecionando] = [];
-    
     const idFake = 'convidado_' + Date.now();
-    
     estruturaAtual[funcaoSelecionando].push({ id: idFake, nome: nomeConvidado });
     
     fecharModalSelecao();
     desenharTabelaExcel();
+}
+
+// 9. LÓGICA DE GERENCIAMENTO DE USUÁRIOS (NOVA)
+function abrirModalUsuario() {
+    document.getElementById('user-nome').value = "";
+    document.getElementById('user-email').value = "";
+    document.getElementById('user-senha').value = "";
+    document.getElementById('user-nivel').value = "lider";
+    document.getElementById('modal-usuario').classList.remove('escondido');
+}
+
+function fecharModalUsuario() {
+    document.getElementById('modal-usuario').classList.add('escondido');
+}
+
+function salvarUsuario() {
+    const nome = document.getElementById('user-nome').value;
+    const email = document.getElementById('user-email').value;
+    const senha = document.getElementById('user-senha').value;
+    let nivel = document.getElementById('user-nivel').value; 
+    const grupo = document.getElementById('user-grupo').value;
+
+    if (!nome || !email || !senha) { alert("Preencha todos os campos."); return; }
+    if (senha.length < 6) { alert("A senha deve ter no mínimo 6 caracteres."); return; }
+
+    // Se for admin ou admin_lider, o nivel no banco fica 'admin' (acesso total)
+    // O sistema guarda o grupo dele de qualquer forma, caso a gente precise no futuro.
+    let nivelBanco = (nivel === 'admin' || nivel === 'admin_lider') ? 'admin' : 'lider';
+    let ehLiderLocal = (nivel === 'lider' || nivel === 'admin_lider');
+
+    // TÉCNICA DO APP SECUNDÁRIO: 
+    // Inicializa uma segunda instância do Firebase para criar o usuário sem deslogar o admin atual.
+    const secondaryApp = firebase.initializeApp(firebaseConfig, "Secondary");
+    const secondaryAuth = secondaryApp.auth();
+
+    secondaryAuth.createUserWithEmailAndPassword(email, senha)
+        .then((userCredential) => {
+            // Salva os dados de permissão no banco principal
+            return db.collection('usuarios').doc(email).set({
+                nome: nome,
+                nivel: nivelBanco,
+                ehLiderLocal: ehLiderLocal,
+                grupoLocal: grupo
+            });
+        })
+        .then(() => {
+            secondaryAuth.signOut();
+            alert("Acesso criado com sucesso! O usuário já pode logar.");
+            fecharModalUsuario();
+            carregarUsuarios();
+        })
+        .catch((error) => {
+            console.error("Erro ao criar usuário:", error);
+            alert("Erro ao criar usuário: " + error.message);
+            secondaryAuth.signOut();
+        });
+}
+
+function carregarUsuarios() {
+    const tabela = document.getElementById('corpo-tabela-usuarios');
+    tabela.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Buscando usuários...</td></tr>";
+
+    db.collection('usuarios').get().then((querySnapshot) => {
+        tabela.innerHTML = "";
+        if (querySnapshot.empty) {
+            tabela.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Nenhum usuário cadastrado.</td></tr>";
+            return;
+        }
+
+        querySnapshot.forEach((doc) => {
+            const user = doc.data();
+            const nivelTexto = user.nivel === 'admin' ? 'Administrador' : 'Líder Local';
+            
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${user.nome || 'Sem nome'}</td>
+                <td>${doc.id}</td>
+                <td>${nivelTexto}</td>
+                <td>${user.grupoLocal}</td>
+                <td><button onclick="removerUsuario('${doc.id}')" style="cursor:pointer; border:none; background:none; font-size:16px;">🗑️</button></td>
+            `;
+            tabela.appendChild(tr);
+        });
+    }).catch((error) => {
+        console.error("Erro ao buscar usuários: ", error);
+        tabela.innerHTML = "<tr><td colspan='5' style='color:red; text-align:center;'>Erro ao carregar usuários.</td></tr>";
+    });
+}
+
+function removerUsuario(email) {
+    if (confirm(`Remover o acesso de ${email}? Ele não poderá mais logar no sistema. (Obs: Para apagar completamente o login do Firebase, faça pelo console do Firebase).`)) {
+        db.collection('usuarios').doc(email).delete().then(() => {
+            alert("Acesso removido do sistema!");
+            carregarUsuarios();
+        }).catch((error) => {
+            console.error("Erro ao remover usuário: ", error);
+            alert("Erro ao remover acesso.");
+        });
+    }
 }
