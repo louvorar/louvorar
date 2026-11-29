@@ -97,10 +97,10 @@ function mudarSubAba(aba) {
     carregarMembros();
 }
 
-// 4. BUSCAR E RENDERIZAR MEMBROS (COM NOVO FILTRO)
+// 4. BUSCAR E RENDERIZAR MEMBROS (COM FILTRO)
 function carregarMembros() {
     const tabela = document.getElementById('corpo-tabela-membros');
-    const filtroIgreja = document.getElementById('filtro-grupo').value; // Pega o valor do filtro
+    const filtroIgreja = document.getElementById('filtro-grupo').value; 
     
     tabela.innerHTML = "<tr><td colspan='5' style='text-align:center; padding: 20px;'>Buscando dados...</td></tr>";
     
@@ -111,9 +111,8 @@ function carregarMembros() {
         querySnapshot.forEach((doc) => {
             const membro = doc.data();
             
-            // Lógica dos filtros
-            if (abaMembrosAtual === 'area' && !membro.ehGrupoArea) return; // Filtro de Área
-            if (filtroIgreja !== 'todos' && membro.grupoLocal !== filtroIgreja) return; // Filtro de Igreja
+            if (abaMembrosAtual === 'area' && !membro.ehGrupoArea) return;
+            if (filtroIgreja !== 'todos' && membro.grupoLocal !== filtroIgreja) return;
 
             contador++;
             const tr = document.createElement('tr');
@@ -230,7 +229,7 @@ function mostrarAba(aba) {
     } else if (aba === 'estrutura') {
         document.getElementById('conteudo-estrutura').classList.remove('escondido');
         document.getElementById('aba-btn-estrutura').classList.add('aba-ativa');
-        carregarSelectEventos();
+        carregarSelectEventos(); // Chama a função que agora limpa a tela
     } else if (aba === 'usuarios') {
         document.getElementById('conteudo-usuarios').classList.remove('escondido');
         document.getElementById('aba-btn-usuarios').classList.add('aba-ativa');
@@ -359,10 +358,22 @@ function copiarLink(texto) {
     document.body.removeChild(textArea);
 }
 
-// 8. LÓGICA DA ESTRUTURA
+// 8. LÓGICA DA ESTRUTURA (COM A LIMPEZA DA TELA)
 function carregarSelectEventos() {
     const select = document.getElementById('select-evento-estrutura');
     select.innerHTML = "<option value=''>Selecione...</option>";
+    
+    // CORREÇÃO: Limpa a tabela e o painel de disponíveis ao abrir a aba
+    document.querySelector('.area-tabela-estrutura').innerHTML = `
+        <div style="display:flex; justify-content:center; align-items:center; height:200px; color:#64748b; font-size:15px; text-align:center; padding: 20px;">
+            Selecione um evento no menu acima para começar a montar a estrutura.
+        </div>`;
+    document.getElementById('lista-disponiveis').innerHTML = "<span style='color: #64748b;'>Carregue um evento para ver...</span>";
+    
+    // Reseta as variáveis
+    estruturaAtual = {};
+    pessoasAlocadas = [];
+    disponiveisEvento = [];
     
     db.collection('eventos').orderBy('data', 'desc').get().then(snapshot => {
         snapshot.forEach(doc => {
@@ -374,7 +385,7 @@ function carregarSelectEventos() {
 
 function carregarEstrutura() {
     const idEvento = document.getElementById('select-evento-estrutura').value;
-    if (!idEvento) return;
+    if (!idEvento) return; // Se selecionou "Selecione...", não faz nada
 
     estruturaAtual = {};
     pessoasAlocadas = [];
@@ -649,7 +660,7 @@ function removerAlocado(funcao, idPessoa, index) {
 
 function salvarEstrutura() {
     const idEvento = document.getElementById('select-evento-estrutura').value;
-    if (!idEvento) return;
+    if (!idEvento) { alert("Selecione um evento primeiro."); return; }
 
     db.collection('estruturas').doc(idEvento).set(estruturaAtual).then(() => {
         alert("Estrutura salva com sucesso!");
@@ -879,7 +890,7 @@ async function unirPDFs(pdfTabelaBlob, arquivosDrive) {
             
             const arrayBuffer = await response.arrayBuffer();
             const docDrive = await PDFDocument.load(arrayBuffer);
-            const paginasDrive = await pdfCopyPages(docDrive, docDrive.getPageIndices());
+            const paginasDrive = await pdfFinal.copyPages(docDrive, docDrive.getPageIndices());
             paginasDrive.forEach(p => pdfFinal.addPage(p));
         }
         
