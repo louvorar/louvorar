@@ -420,11 +420,12 @@ function desenharTabelaExcel() {
     const renderCelula = (func, index) => {
         const p = estruturaAtual[func] && estruturaAtual[func][index];
         if (!p) {
-            return `<div onclick="abrirModalSelecao('${func}')" style="min-height:25px; width:100%; cursor:pointer; background: #fff;"></div>`;
+            return `<div onclick="abrirModalSelecao('${func}')" style="min-height:30px; width:100%; cursor:pointer; background: #fff;"></div>`;
         }
-        return `<div style="display:flex; justify-content:space-between; align-items:center; width: 100%; background: #fff;">
-                    <span style="font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${p.nome}</span>
-                    <span onclick="removerAlocado('${func}', '${p.id}', ${index})" style="cursor:pointer; color:red; font-weight:bold; padding: 0 5px; font-size: 16px; display: inline-block;" class="btn-remover-pdf">×</span>
+        // AQUI AUMENTAMOS A FONTE DO NOME PARA 15PX E O ESPAÇAMENTO
+        return `<div style="display:flex; justify-content:space-between; align-items:center; width: 100%; background: #fff; padding: 2px;">
+                    <span style="font-size: 15px; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${p.nome}</span>
+                    <span onclick="removerAlocado('${func}', '${p.id}', ${index})" style="cursor:pointer; color:red; font-weight:bold; padding: 0 5px; font-size: 18px; display: inline-block;" class="btn-remover-pdf">×</span>
                 </div>`;
     };
 
@@ -443,20 +444,20 @@ function desenharTabelaExcel() {
     <table class="tabela-visual-excel">
         <thead>
             <tr>
-                <th colspan="2" class="cab-verde">SOPRANO</th>
-                <th colspan="2" class="cab-verde">CONTRALTO</th>
-                <th colspan="2" class="cab-verde">TENOR</th>
-                <th colspan="2" class="cab-verde">BAIXO</th>
+                <th colspan="2" class="cab-verde" style="font-size:14px;">SOPRANO</th>
+                <th colspan="2" class="cab-verde" style="font-size:14px;">CONTRALTO</th>
+                <th colspan="2" class="cab-verde" style="font-size:14px;">TENOR</th>
+                <th colspan="2" class="cab-verde" style="font-size:14px;">BAIXO</th>
             </tr>
             <tr>
-                <th class="cab-verde" style="width: 40px;">MIC</th>
-                <th class="cab-verde">Nome</th>
-                <th class="cab-verde" style="width: 40px;">MIC</th>
-                <th class="cab-verde">Nome</th>
-                <th class="cab-verde" style="width: 40px;">MIC</th>
-                <th class="cab-verde">Nome</th>
-                <th class="cab-verde" style="width: 40px;">MIC</th>
-                <th class="cab-verde">Nome</th>
+                <th class="cab-verde" style="width: 50px; font-size:13px;">MIC</th>
+                <th class="cab-verde" style="font-size:13px;">Nome</th>
+                <th class="cab-verde" style="width: 50px; font-size:13px;">MIC</th>
+                <th class="cab-verde" style="font-size:13px;">Nome</th>
+                <th class="cab-verde" style="width: 50px; font-size:13px;">MIC</th>
+                <th class="cab-verde" style="font-size:13px;">Nome</th>
+                <th class="cab-verde" style="width: 50px; font-size:13px;">MIC</th>
+                <th class="cab-verde" style="font-size:13px;">Nome</th>
             </tr>
         </thead>
         <tbody>
@@ -465,16 +466,16 @@ function desenharTabelaExcel() {
     for (let i = 0; i < maxVozes; i++) {
         html += `<tr>`;
         
-        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Soprano', ${i})" style="background:#fafafa; font-size:11px; text-align:center;">${getMic('Soprano', i)}</td>`;
+        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Soprano', ${i})" style="background:#fafafa; font-size:14px; text-align:center; font-weight:bold;">${getMic('Soprano', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Soprano', i)}</td>`;
         
-        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Contralto', ${i})" style="background:#fafafa; font-size:11px; text-align:center;">${getMic('Contralto', i)}</td>`;
+        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Contralto', ${i})" style="background:#fafafa; font-size:14px; text-align:center; font-weight:bold;">${getMic('Contralto', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Contralto', i)}</td>`;
         
-        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Tenor', ${i})" style="background:#fafafa; font-size:11px; text-align:center;">${getMic('Tenor', i)}</td>`;
+        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Tenor', ${i})" style="background:#fafafa; font-size:14px; text-align:center; font-weight:bold;">${getMic('Tenor', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Tenor', i)}</td>`;
         
-        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Baixo', ${i})" style="background:#fafafa; font-size:11px; text-align:center;">${getMic('Baixo', i)}</td>`;
+        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Baixo', ${i})" style="background:#fafafa; font-size:14px; text-align:center; font-weight:bold;">${getMic('Baixo', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Baixo', i)}</td>`;
         
         html += `</tr>`;
@@ -495,13 +496,14 @@ function desenharTabelaExcel() {
         const inst2 = todosInstrumentos[i+1];
         
         html += `<tr>`;
-        html += `<td class="cab-azul" style="width: 50px; font-size: 9px; font-weight:bold;">${inst1.tipo}</td>`;
-        html += `<td class="cab-azul" style="font-weight:bold; font-size:10px; text-align:right;">${inst1.nome}</td>`;
+        // AUMENTAMOS A FONTE DOS INSTRUMENTOS
+        html += `<td class="cab-azul" style="width: 50px; font-size: 11px; font-weight:bold;">${inst1.tipo}</td>`;
+        html += `<td class="cab-azul" style="font-weight:bold; font-size:12px; text-align:right;">${inst1.nome}</td>`;
         html += `<td colspan="2" class="celula-nome">${renderCelula(inst1.nome, 0)}</td>`;
         
         if (inst2) {
-            html += `<td class="cab-azul" style="width: 50px; font-size: 9px; font-weight:bold;">${inst2.tipo}</td>`;
-            html += `<td class="cab-azul" style="font-weight:bold; font-size:10px; text-align:right;">${inst2.nome}</td>`;
+            html += `<td class="cab-azul" style="width: 50px; font-size: 11px; font-weight:bold;">${inst2.tipo}</td>`;
+            html += `<td class="cab-azul" style="font-weight:bold; font-size:12px; text-align:right;">${inst2.nome}</td>`;
             html += `<td colspan="2" class="celula-nome">${renderCelula(inst2.nome, 0)}</td>`;
         } else {
             html += `<td colspan="4"></td>`;
@@ -511,7 +513,7 @@ function desenharTabelaExcel() {
 
     html += `
         <tr>
-            <td colspan="2" class="cab-vermelho" style="text-align:left; font-weight:bold; padding-left:10px;">REGÊNCIA:</td>
+            <td colspan="2" class="cab-vermelho" style="text-align:left; font-weight:bold; padding-left:10px; font-size:13px;">REGÊNCIA:</td>
             <td colspan="6" class="celula-nome" style="background:#ffcccc;">${renderCelula('Regência', 0)}</td>
         </tr>
     `;
@@ -768,7 +770,6 @@ function removerUsuario(email) {
 // 10. NOVA FUNCIONALIDADE: GERAR PDF E DRIVE
 // ==========================================
 
-// 10.1 GERAÇÃO BÁSICA (Tabela para PDF)
 async function gerarPDF() {
     const idEvento = document.getElementById('select-evento-estrutura').value;
     if (!idEvento) {
@@ -781,12 +782,11 @@ async function gerarPDF() {
 
     const elemento = document.getElementById('area-tabela-para-pdf');
     
-    // AJUSTE: Mudamos para formato Retrato (portrait) e reduzimos as margens
     const opt = {
-        margin:       [5, 5, 5, 5], // Margem de 5mm
+        margin:       [10, 10, 10, 10], // Margem um pouco maior para respirar
         filename:     'Estrutura_Temporaria.pdf',
         image:        { type: 'jpeg', quality: 1 },
-        html2canvas:  { scale: 3, useCORS: true }, // Aumenta a resolução
+        html2canvas:  { scale: 3, useCORS: true }, // Resolução alta para não pixelar a letra grande
         jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' } // Retrato
     };
 
@@ -813,7 +813,6 @@ async function gerarPDF() {
     }
 }
 
-// 10.2 FLUXO DO GOOGLE DRIVE
 async function iniciarFluxoGoogleDrive(pdfTabelaBlob) {
     try {
         const tokenClient = google.accounts.oauth2.initTokenClient({
@@ -835,7 +834,6 @@ async function iniciarFluxoGoogleDrive(pdfTabelaBlob) {
     }
 }
 
-// 10.3 GOOGLE PICKER (Janela para escolher os arquivos)
 function abrirGooglePicker(pdfTabelaBlob) {
     gapi.load('client:picker', async () => {
         try {
@@ -843,14 +841,13 @@ function abrirGooglePicker(pdfTabelaBlob) {
                 apiKey: GOOGLE_API_KEY,
             });
             
-            // AJUSTE: Usando DocsView para exibir a navegação de pastas
             const view = new google.picker.DocsView(google.picker.ViewId.DOCS)
                 .setMimeTypes("application/pdf")
-                .setIncludeFolders(true) // Mostra as pastas
-                .setSelectFolderEnabled(false); // Bloqueia selecionar a pasta inteira
+                .setIncludeFolders(true)
+                .setSelectFolderEnabled(false);
 
             const picker = new google.picker.PickerBuilder()
-                .enableFeature(google.picker.Feature.MULTISELECT_ENABLED) // Permite escolher vários
+                .enableFeature(google.picker.Feature.MULTISELECT_ENABLED) 
                 .setDeveloperKey(GOOGLE_API_KEY)
                 .setOAuthToken(googleAccessToken)
                 .addView(view)
@@ -876,7 +873,6 @@ function abrirGooglePicker(pdfTabelaBlob) {
     });
 }
 
-// 10.4 JUNTAR OS ARQUIVOS (Tabela + Partituras)
 async function unirPDFs(pdfTabelaBlob, arquivosDrive) {
     try {
         alert("Baixando e juntando arquivos... Isso pode levar alguns segundos.");
