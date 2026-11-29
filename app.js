@@ -1,4 +1,4 @@
-// 1. COLOQUE SUAS CHAVES REAIS DO FIREBASE AQUI
+// 1. CHAVES DO FIREBASE
 const firebaseConfig = {
   apiKey: "AIzaSyBctoENUqGBMTBVIuAEOr-zyMCK4-fLi5U",
   authDomain: "louvor-angra-dos-reis.firebaseapp.com",
@@ -50,16 +50,13 @@ function verificarPermissoes(emailLogado) {
             const dados = doc.data();
             meuNivelAcesso = dados.nivel; 
             meuGrupoLocal = dados.grupoLocal; 
-            
             document.getElementById('btn-add-membro').style.display = "block";
-            
             if (meuNivelAcesso === 'admin') {
                 document.getElementById('aba-btn-usuarios').classList.remove('escondido');
             }
         } else {
             meuNivelAcesso = "visitante";
         }
-
         document.getElementById('tela-login').classList.add('escondido');
         document.getElementById('painel-principal').classList.remove('escondido');
         carregarMembros();
@@ -100,10 +97,12 @@ function mudarSubAba(aba) {
     carregarMembros();
 }
 
-// 4. BUSCAR E RENDERIZAR MEMBROS
+// 4. BUSCAR E RENDERIZAR MEMBROS (COM NOVO FILTRO)
 function carregarMembros() {
     const tabela = document.getElementById('corpo-tabela-membros');
-    tabela.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Buscando dados...</td></tr>";
+    const filtroIgreja = document.getElementById('filtro-grupo').value; // Pega o valor do filtro
+    
+    tabela.innerHTML = "<tr><td colspan='5' style='text-align:center; padding: 20px;'>Buscando dados...</td></tr>";
     
     db.collection('membros').get().then((querySnapshot) => {
         tabela.innerHTML = ""; 
@@ -111,7 +110,10 @@ function carregarMembros() {
 
         querySnapshot.forEach((doc) => {
             const membro = doc.data();
-            if (abaMembrosAtual === 'area' && !membro.ehGrupoArea) return;
+            
+            // Lógica dos filtros
+            if (abaMembrosAtual === 'area' && !membro.ehGrupoArea) return; // Filtro de Área
+            if (filtroIgreja !== 'todos' && membro.grupoLocal !== filtroIgreja) return; // Filtro de Igreja
 
             contador++;
             const tr = document.createElement('tr');
@@ -121,11 +123,11 @@ function carregarMembros() {
             let botoesAcao = "";
             if (meuNivelAcesso === 'admin' || (meuNivelAcesso === 'lider' && meuGrupoLocal === membro.grupoLocal)) {
                 botoesAcao = `
-                    <button onclick="prepararEdicao('${doc.id}')" style="cursor:pointer; border:none; background:none; font-size:16px;">✏️</button>
-                    <button onclick="excluirMembro('${doc.id}', '${membro.nome}')" style="cursor:pointer; border:none; background:none; font-size:16px;">🗑️</button>
+                    <button onclick="prepararEdicao('${doc.id}')" class="btn-acao-tabela">✏️</button>
+                    <button onclick="excluirMembro('${doc.id}', '${membro.nome}')" class="btn-acao-tabela">🗑️</button>
                 `;
             } else {
-                botoesAcao = `<span style="font-size:12px; color:#888;">Sem permissão</span>`;
+                botoesAcao = `<span style="font-size:12px; color:#94a3b8;">Sem permissão</span>`;
             }
 
             tr.innerHTML = `
@@ -139,11 +141,11 @@ function carregarMembros() {
         });
 
         if (contador === 0) {
-            tabela.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Nenhum membro encontrado nesta aba.</td></tr>";
+            tabela.innerHTML = "<tr><td colspan='5' style='text-align:center; padding: 20px;'>Nenhum membro encontrado com esses filtros.</td></tr>";
         }
     }).catch((error) => {
         console.error("Erro ao buscar membros: ", error);
-        tabela.innerHTML = "<tr><td colspan='5' style='color:red; text-align:center;'>Erro ao carregar os dados.</td></tr>";
+        tabela.innerHTML = "<tr><td colspan='5' style='color:#ef4444; text-align:center; padding: 20px;'>Erro ao carregar os dados.</td></tr>";
     });
 }
 
@@ -298,12 +300,12 @@ function excluirEvento(id, titulo) {
 
 function carregarEventos() {
     const tabela = document.getElementById('corpo-tabela-eventos');
-    tabela.innerHTML = "<tr><td colspan='4' style='text-align:center;'>Buscando eventos...</td></tr>";
+    tabela.innerHTML = "<tr><td colspan='4' style='text-align:center; padding: 20px;'>Buscando eventos...</td></tr>";
 
     db.collection('eventos').orderBy('data', 'desc').get().then((querySnapshot) => {
         tabela.innerHTML = "";
         if (querySnapshot.empty) {
-            tabela.innerHTML = "<tr><td colspan='4' style='text-align:center;'>Nenhum evento criado ainda.</td></tr>";
+            tabela.innerHTML = "<tr><td colspan='4' style='text-align:center; padding: 20px;'>Nenhum evento criado ainda.</td></tr>";
             return;
         }
 
@@ -319,12 +321,12 @@ function carregarEventos() {
             }
             const linkPublico = window.location.origin + window.location.pathname.replace('index.html', '') + 'disponibilidade.html?evento=' + doc.id;
 
-            let botoesAcao = `<button onclick="copiarLink('${linkPublico}')" style="background:#4CAF50; color:white; border:none; padding:5px 10px; border-radius:4px; cursor:pointer; margin-right: 5px;">Copiar Link</button>`;
+            let botoesAcao = `<button onclick="copiarLink('${linkPublico}')" class="btn-acao-tabela btn-copiar">Copiar Link</button>`;
             
             if (meuNivelAcesso === 'admin' || evento.criadorEmail === emailUsuario) {
                 botoesAcao += `
-                    <button onclick="abrirModalEvento('${doc.id}')" style="cursor:pointer; border:none; background:none; font-size:16px; margin-right: 5px;">✏️</button>
-                    <button onclick="excluirEvento('${doc.id}', '${evento.titulo}')" style="cursor:pointer; border:none; background:none; font-size:16px;">🗑️</button>
+                    <button onclick="abrirModalEvento('${doc.id}')" class="btn-acao-tabela">✏️</button>
+                    <button onclick="excluirEvento('${doc.id}', '${evento.titulo}')" class="btn-acao-tabela">🗑️</button>
                 `;
             }
 
@@ -339,7 +341,7 @@ function carregarEventos() {
         });
     }).catch((error) => {
         console.error("Erro ao buscar eventos: ", error);
-        tabela.innerHTML = "<tr><td colspan='4' style='color:red; text-align:center;'>Erro ao carregar eventos.</td></tr>";
+        tabela.innerHTML = "<tr><td colspan='4' style='color:#ef4444; text-align:center; padding: 20px;'>Erro ao carregar eventos.</td></tr>";
     });
 }
 
@@ -378,7 +380,7 @@ function carregarEstrutura() {
     pessoasAlocadas = [];
     disponiveisEvento = [];
     
-    document.getElementById('lista-disponiveis').innerHTML = "Buscando disponíveis...";
+    document.getElementById('lista-disponiveis').innerHTML = "<span style='color: #64748b;'>Buscando disponíveis...</span>";
 
     db.collection('disponibilidades').where('idEvento', '==', idEvento).where('status', '==', 'Disponível').get()
     .then(snapshot => {
@@ -410,7 +412,7 @@ function carregarEstrutura() {
         desenharPoolDisponiveis();
     }).catch(err => {
         console.error(err);
-        document.getElementById('lista-disponiveis').innerHTML = "Erro ao carregar.";
+        document.getElementById('lista-disponiveis').innerHTML = "<span style='color: #ef4444;'>Erro ao carregar.</span>";
     });
 }
 
@@ -420,12 +422,11 @@ function desenharTabelaExcel() {
     const renderCelula = (func, index) => {
         const p = estruturaAtual[func] && estruturaAtual[func][index];
         if (!p) {
-            return `<div onclick="abrirModalSelecao('${func}')" style="min-height:30px; width:100%; cursor:pointer; background: #fff;"></div>`;
+            return `<div onclick="abrirModalSelecao('${func}')" style="min-height:35px; width:100%; cursor:pointer;"></div>`;
         }
-        // AQUI AUMENTAMOS A FONTE DO NOME PARA 15PX E O ESPAÇAMENTO
-        return `<div style="display:flex; justify-content:space-between; align-items:center; width: 100%; background: #fff; padding: 2px;">
-                    <span style="font-size: 15px; font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">${p.nome}</span>
-                    <span onclick="removerAlocado('${func}', '${p.id}', ${index})" style="cursor:pointer; color:red; font-weight:bold; padding: 0 5px; font-size: 18px; display: inline-block;" class="btn-remover-pdf">×</span>
+        return `<div style="display:flex; justify-content:space-between; align-items:center; width: 100%; padding: 2px 5px;">
+                    <span style="font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #1e293b;">${p.nome}</span>
+                    <span onclick="removerAlocado('${func}', '${p.id}', ${index})" style="cursor:pointer; color:#ef4444; font-weight:bold; padding: 0 5px; font-size: 18px;" class="btn-remover-pdf">×</span>
                 </div>`;
     };
 
@@ -444,20 +445,20 @@ function desenharTabelaExcel() {
     <table class="tabela-visual-excel">
         <thead>
             <tr>
-                <th colspan="2" class="cab-verde" style="font-size:14px;">SOPRANO</th>
-                <th colspan="2" class="cab-verde" style="font-size:14px;">CONTRALTO</th>
-                <th colspan="2" class="cab-verde" style="font-size:14px;">TENOR</th>
-                <th colspan="2" class="cab-verde" style="font-size:14px;">BAIXO</th>
+                <th colspan="2" class="cab-verde">SOPRANO</th>
+                <th colspan="2" class="cab-verde">CONTRALTO</th>
+                <th colspan="2" class="cab-verde">TENOR</th>
+                <th colspan="2" class="cab-verde">BAIXO</th>
             </tr>
             <tr>
-                <th class="cab-verde" style="width: 50px; font-size:13px;">MIC</th>
-                <th class="cab-verde" style="font-size:13px;">Nome</th>
-                <th class="cab-verde" style="width: 50px; font-size:13px;">MIC</th>
-                <th class="cab-verde" style="font-size:13px;">Nome</th>
-                <th class="cab-verde" style="width: 50px; font-size:13px;">MIC</th>
-                <th class="cab-verde" style="font-size:13px;">Nome</th>
-                <th class="cab-verde" style="width: 50px; font-size:13px;">MIC</th>
-                <th class="cab-verde" style="font-size:13px;">Nome</th>
+                <th class="cab-verde" style="width: 50px;">MIC</th>
+                <th class="cab-verde">Nome</th>
+                <th class="cab-verde" style="width: 50px;">MIC</th>
+                <th class="cab-verde">Nome</th>
+                <th class="cab-verde" style="width: 50px;">MIC</th>
+                <th class="cab-verde">Nome</th>
+                <th class="cab-verde" style="width: 50px;">MIC</th>
+                <th class="cab-verde">Nome</th>
             </tr>
         </thead>
         <tbody>
@@ -466,22 +467,22 @@ function desenharTabelaExcel() {
     for (let i = 0; i < maxVozes; i++) {
         html += `<tr>`;
         
-        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Soprano', ${i})" style="background:#fafafa; font-size:14px; text-align:center; font-weight:bold;">${getMic('Soprano', i)}</td>`;
+        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Soprano', ${i})">${getMic('Soprano', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Soprano', i)}</td>`;
         
-        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Contralto', ${i})" style="background:#fafafa; font-size:14px; text-align:center; font-weight:bold;">${getMic('Contralto', i)}</td>`;
+        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Contralto', ${i})">${getMic('Contralto', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Contralto', i)}</td>`;
         
-        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Tenor', ${i})" style="background:#fafafa; font-size:14px; text-align:center; font-weight:bold;">${getMic('Tenor', i)}</td>`;
+        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Tenor', ${i})">${getMic('Tenor', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Tenor', i)}</td>`;
         
-        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Baixo', ${i})" style="background:#fafafa; font-size:14px; text-align:center; font-weight:bold;">${getMic('Baixo', i)}</td>`;
+        html += `<td class="celula-mic" contenteditable="true" onblur="salvarMic(this.innerText, 'Baixo', ${i})">${getMic('Baixo', i)}</td>`;
         html += `<td class="celula-nome">${renderCelula('Baixo', i)}</td>`;
         
         html += `</tr>`;
     }
 
-    html += `<tr><td colspan="8" style="background:#333; height: 5px; padding:0; border:none;"></td></tr>`;
+    html += `<tr><td colspan="8" class="linha-separadora"></td></tr>`;
 
     const todosInstrumentos = [
         { nome: 'Teclado', tipo: 'Base' }, { nome: 'Clarinete', tipo: 'Sopro' },
@@ -496,14 +497,13 @@ function desenharTabelaExcel() {
         const inst2 = todosInstrumentos[i+1];
         
         html += `<tr>`;
-        // AUMENTAMOS A FONTE DOS INSTRUMENTOS
-        html += `<td class="cab-azul" style="width: 50px; font-size: 11px; font-weight:bold;">${inst1.tipo}</td>`;
-        html += `<td class="cab-azul" style="font-weight:bold; font-size:12px; text-align:right;">${inst1.nome}</td>`;
+        html += `<td class="cab-azul" style="width: 50px;">${inst1.tipo}</td>`;
+        html += `<td class="cab-azul" style="text-align:right;">${inst1.nome}</td>`;
         html += `<td colspan="2" class="celula-nome">${renderCelula(inst1.nome, 0)}</td>`;
         
         if (inst2) {
-            html += `<td class="cab-azul" style="width: 50px; font-size: 11px; font-weight:bold;">${inst2.tipo}</td>`;
-            html += `<td class="cab-azul" style="font-weight:bold; font-size:12px; text-align:right;">${inst2.nome}</td>`;
+            html += `<td class="cab-azul" style="width: 50px;">${inst2.tipo}</td>`;
+            html += `<td class="cab-azul" style="text-align:right;">${inst2.nome}</td>`;
             html += `<td colspan="2" class="celula-nome">${renderCelula(inst2.nome, 0)}</td>`;
         } else {
             html += `<td colspan="4"></td>`;
@@ -513,8 +513,8 @@ function desenharTabelaExcel() {
 
     html += `
         <tr>
-            <td colspan="2" class="cab-vermelho" style="text-align:left; font-weight:bold; padding-left:10px; font-size:13px;">REGÊNCIA:</td>
-            <td colspan="6" class="celula-nome" style="background:#ffcccc;">${renderCelula('Regência', 0)}</td>
+            <td colspan="2" class="cab-vermelho" style="text-align:left; padding-left:10px;">REGÊNCIA:</td>
+            <td colspan="6" class="celula-nome">${renderCelula('Regência', 0)}</td>
         </tr>
     `;
     html += `</tbody></table>`;
@@ -527,14 +527,14 @@ function desenharPoolDisponiveis() {
     
     pool.innerHTML = "";
     if (restantes.length === 0) {
-        pool.innerHTML = "Todos os disponíveis já foram alocados!";
+        pool.innerHTML = "<span style='color: #64748b;'>Todos os disponíveis já foram alocados!</span>";
     } else {
         restantes.forEach(p => {
-            const obsIcon = p.obs ? `<br><small style="color:#d9534f;">⚠️ ${p.obs}</small>` : '';
+            const obsIcon = p.obs ? `<br><small style="color:#e11d48; font-weight: 500;">⚠️ ${p.obs}</small>` : '';
             pool.innerHTML += `
                 <div class="item-disponivel" onclick="alocarPeloPool('${p.id}')">
                     <strong>${p.nome}</strong><br>
-                    <small>${p.funcoes.join(', ')}</small>
+                    <small style="color:#64748b;">${p.funcoes.join(', ')}</small>
                     ${obsIcon}
                 </div>`;
         });
@@ -587,9 +587,9 @@ function abrirModalSelecao(funcao) {
     filtrados.forEach((p) => {
         const obs = p.obs ? ` ⚠️ (${p.obs})` : '';
         container.innerHTML += `
-            <label style="display:flex; align-items:center; padding:10px; border-bottom:1px solid #eee; cursor:pointer;">
-                <input type="checkbox" value="${p.id}" style="width:20px; height:20px; margin-right:10px;">
-                <span><strong>${p.nome}</strong> <small>${obs}</small></span>
+            <label style="display:flex; align-items:center; padding:12px 10px; border-bottom:1px solid #e2e8f0; cursor:pointer;">
+                <input type="checkbox" value="${p.id}" style="width:20px; height:20px; margin-right:12px; accent-color: #10b981;">
+                <span><strong>${p.nome}</strong> <small style="color:#64748b;">${obs}</small></span>
             </label>
         `;
     });
@@ -672,7 +672,7 @@ function adicionarConvidadoManual() {
     desenharTabelaExcel();
 }
 
-// 9. LÓGICA DE GERENCIAMENTO DE USUÁRIOS
+// 9. GERENCIAMENTO DE USUÁRIOS
 function abrirModalUsuario() {
     document.getElementById('user-nome').value = "";
     document.getElementById('user-email').value = "";
@@ -725,12 +725,12 @@ function salvarUsuario() {
 
 function carregarUsuarios() {
     const tabela = document.getElementById('corpo-tabela-usuarios');
-    tabela.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Buscando usuários...</td></tr>";
+    tabela.innerHTML = "<tr><td colspan='5' style='text-align:center; padding: 20px;'>Buscando usuários...</td></tr>";
 
     db.collection('usuarios').get().then((querySnapshot) => {
         tabela.innerHTML = "";
         if (querySnapshot.empty) {
-            tabela.innerHTML = "<tr><td colspan='5' style='text-align:center;'>Nenhum usuário cadastrado.</td></tr>";
+            tabela.innerHTML = "<tr><td colspan='5' style='text-align:center; padding: 20px;'>Nenhum usuário cadastrado.</td></tr>";
             return;
         }
 
@@ -744,13 +744,13 @@ function carregarUsuarios() {
                 <td>${doc.id}</td>
                 <td>${nivelTexto}</td>
                 <td>${user.grupoLocal}</td>
-                <td><button onclick="removerUsuario('${doc.id}')" style="cursor:pointer; border:none; background:none; font-size:16px;">🗑️</button></td>
+                <td><button onclick="removerUsuario('${doc.id}')" class="btn-acao-tabela">🗑️</button></td>
             `;
             tabela.appendChild(tr);
         });
     }).catch((error) => {
         console.error("Erro ao buscar usuários: ", error);
-        tabela.innerHTML = "<tr><td colspan='5' style='color:red; text-align:center;'>Erro ao carregar usuários.</td></tr>";
+        tabela.innerHTML = "<tr><td colspan='5' style='color:#ef4444; text-align:center; padding: 20px;'>Erro ao carregar usuários.</td></tr>";
     });
 }
 
@@ -766,16 +766,10 @@ function removerUsuario(email) {
     }
 }
 
-// ==========================================
-// 10. NOVA FUNCIONALIDADE: GERAR PDF E DRIVE
-// ==========================================
-
+// 10. GERAR PDF E DRIVE
 async function gerarPDF() {
     const idEvento = document.getElementById('select-evento-estrutura').value;
-    if (!idEvento) {
-        alert("Selecione um evento primeiro.");
-        return;
-    }
+    if (!idEvento) { alert("Selecione um evento primeiro."); return; }
 
     const botoesX = document.querySelectorAll('.btn-remover-pdf');
     botoesX.forEach(btn => btn.style.display = 'none');
@@ -783,16 +777,15 @@ async function gerarPDF() {
     const elemento = document.getElementById('area-tabela-para-pdf');
     
     const opt = {
-        margin:       [10, 10, 10, 10], // Margem um pouco maior para respirar
+        margin:       [10, 10, 10, 10],
         filename:     'Estrutura_Temporaria.pdf',
         image:        { type: 'jpeg', quality: 1 },
-        html2canvas:  { scale: 3, useCORS: true }, // Resolução alta para não pixelar a letra grande
-        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' } // Retrato
+        html2canvas:  { scale: 3, useCORS: true },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
     };
 
     try {
         const pdfBlob = await html2pdf().set(opt).from(elemento).outputPdf('blob');
-        
         const anexar = confirm("PDF da tabela gerado!\n\nDeseja anexar partituras do Google Drive a este PDF?");
         
         if (anexar) {
@@ -837,10 +830,7 @@ async function iniciarFluxoGoogleDrive(pdfTabelaBlob) {
 function abrirGooglePicker(pdfTabelaBlob) {
     gapi.load('client:picker', async () => {
         try {
-            await gapi.client.init({
-                apiKey: GOOGLE_API_KEY,
-            });
-            
+            await gapi.client.init({ apiKey: GOOGLE_API_KEY });
             const view = new google.picker.DocsView(google.picker.ViewId.DOCS)
                 .setMimeTypes("application/pdf")
                 .setIncludeFolders(true)
@@ -853,8 +843,7 @@ function abrirGooglePicker(pdfTabelaBlob) {
                 .addView(view)
                 .setCallback((data) => {
                     if (data.action === google.picker.Action.PICKED) {
-                        const arquivos = data.docs; 
-                        unirPDFs(pdfTabelaBlob, arquivos);
+                        unirPDFs(pdfTabelaBlob, data.docs);
                     } else if (data.action === google.picker.Action.CANCEL) {
                         const url = URL.createObjectURL(pdfTabelaBlob);
                         const a = document.createElement('a');
@@ -862,10 +851,8 @@ function abrirGooglePicker(pdfTabelaBlob) {
                         a.download = 'Estrutura_Evento.pdf';
                         a.click();
                     }
-                })
-                .build();
+                }).build();
             picker.setVisible(true);
-
         } catch (error) {
             console.error("Erro no Picker:", error);
             alert("Erro ao abrir a janela do Google Drive.");
@@ -876,9 +863,7 @@ function abrirGooglePicker(pdfTabelaBlob) {
 async function unirPDFs(pdfTabelaBlob, arquivosDrive) {
     try {
         alert("Baixando e juntando arquivos... Isso pode levar alguns segundos.");
-        
         const { PDFDocument } = PDFLib;
-        
         const pdfFinal = await PDFDocument.create();
         
         const tabelaBuffer = await pdfTabelaBlob.arrayBuffer();
@@ -894,8 +879,7 @@ async function unirPDFs(pdfTabelaBlob, arquivosDrive) {
             
             const arrayBuffer = await response.arrayBuffer();
             const docDrive = await PDFDocument.load(arrayBuffer);
-            
-            const paginasDrive = await pdfFinal.copyPages(docDrive, docDrive.getPageIndices());
+            const paginasDrive = await pdfCopyPages(docDrive, docDrive.getPageIndices());
             paginasDrive.forEach(p => pdfFinal.addPage(p));
         }
         
@@ -909,7 +893,6 @@ async function unirPDFs(pdfTabelaBlob, arquivosDrive) {
         a.click();
         
         alert("PDF gerado com sucesso!");
-        
     } catch (error) {
         console.error("Erro ao juntar PDFs:", error);
         alert("Erro ao juntar os arquivos: " + error.message);
