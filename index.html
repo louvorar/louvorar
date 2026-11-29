@@ -11,7 +11,7 @@
     <!-- TELA DE LOGIN -->
     <div id="tela-login" class="container-login">
         <h1>Acesso Restrito</h1>
-        <p>Área Angra dos Reis</p>
+        <p style="color: #64748b; margin-bottom: 20px;">Área Angra dos Reis</p>
         <input type="email" id="email" placeholder="E-mail" autocomplete="email">
         <input type="password" id="senha" placeholder="Senha" autocomplete="current-password">
         <button onclick="fazerLogin()">Entrar</button>
@@ -20,7 +20,7 @@
 
     <!-- PAINEL PRINCIPAL -->
     <div id="painel-principal" class="escondido">
-        <header class="topo-amarelo">
+        <header class="topo-principal">
             <h2>SISTEMA DE ESCALAS</h2>
             <button onclick="fazerLogout()" class="btn-sair">Sair</button>
         </header>
@@ -34,14 +34,31 @@
 
         <!-- CONTEÚDO DE MEMBROS -->
         <main id="conteudo-membros" class="conteudo">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div class="cabecalho-secao">
                 <h3>Membros Cadastrados</h3>
                 <button id="btn-add-membro" class="btn-adicionar" onclick="abrirModal()" style="display: none;">+ Adicionar Membro</button>
             </div>
 
-            <div class="sub-abas">
-                <button id="sub-aba-locais" class="btn-sub-aba ativa" onclick="mudarSubAba('locais')">Grupos Locais</button>
-                <button id="sub-aba-area" class="btn-sub-aba" onclick="mudarSubAba('area')">Grupo de Área</button>
+            <div class="controles-membros">
+                <div class="sub-abas">
+                    <button id="sub-aba-locais" class="btn-sub-aba ativa" onclick="mudarSubAba('locais')">Grupos Locais</button>
+                    <button id="sub-aba-area" class="btn-sub-aba" onclick="mudarSubAba('area')">Grupo de Área</button>
+                </div>
+                
+                <!-- NOVO FILTRO -->
+                <div class="filtro-container">
+                    <label for="filtro-grupo">Igreja:</label>
+                    <select id="filtro-grupo" onchange="carregarMembros()">
+                        <option value="todos">Todos</option>
+                        <option value="Campo da Gringa">Campo da Gringa</option>
+                        <option value="Perequê">Perequê</option>
+                        <option value="Frade">Frade</option>
+                        <option value="Itinga">Itinga</option>
+                        <option value="Nova Angra">Nova Angra</option>
+                        <option value="Lídice">Lídice</option>
+                        <option value="Jacuecanga">Jacuecanga</option>
+                    </select>
+                </div>
             </div>
 
             <div class="tabela-responsiva">
@@ -64,7 +81,7 @@
 
         <!-- CONTEÚDO DE EVENTOS -->
         <main id="conteudo-eventos" class="conteudo escondido">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div class="cabecalho-secao">
                 <h3>Eventos Cadastrados</h3>
                 <button class="btn-adicionar" onclick="abrirModalEvento()">+ Criar Novo Evento</button>
             </div>
@@ -88,24 +105,27 @@
 
         <!-- CONTEÚDO DE MONTAR ESTRUTURA -->
         <main id="conteudo-estrutura" class="conteudo escondido">
-            <div style="display: flex; gap: 10px; align-items: center; margin-bottom: 20px; flex-wrap: wrap;">
-                <label><strong>Evento:</strong></label>
-                <select id="select-evento-estrutura" onchange="carregarEstrutura()" style="padding: 8px; border-radius: 4px; border: 1px solid #ccc;">
-                    <option value="">Carregando...</option>
-                </select>
-                <button onclick="salvarEstrutura()" style="background: #4CAF50; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold; margin-left: auto;">Salvar Escala</button>
-                <!-- Novo Botão de PDF -->
-                <button onclick="gerarPDF()" style="background: #2196F3; color: white; border: none; padding: 10px 20px; border-radius: 4px; cursor: pointer; font-weight: bold;">Baixar PDF</button>
+            <div class="controles-estrutura">
+                <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <label><strong>Evento:</strong></label>
+                    <select id="select-evento-estrutura" onchange="carregarEstrutura()">
+                        <option value="">Carregando...</option>
+                    </select>
+                </div>
+                <div style="display: flex; gap: 10px;">
+                    <button onclick="salvarEstrutura()" class="btn-salvar">Salvar Escala</button>
+                    <button onclick="gerarPDF()" class="btn-pdf">Baixar PDF</button>
+                </div>
             </div>
 
             <div class="painel-estrutura">
-                <div class="area-tabela-estrutura" id="area-tabela-para-pdf">
+                <div class="area-tabela-estrutura card-sombra" id="area-tabela-para-pdf">
                     <!-- Tabela gerada via JS -->
                 </div>
 
-                <div class="area-disponiveis">
+                <div class="area-disponiveis card-sombra">
                     <h3>Disponíveis</h3>
-                    <p style="font-size: 12px; color: #666;">Clique no nome para ver as opções de alocação.</p>
+                    <p style="font-size: 13px; color: #64748b; margin-bottom: 15px;">Clique no nome para ver as opções de alocação.</p>
                     <div id="lista-disponiveis" class="pool-lista">
                         Carregue um evento para ver...
                     </div>
@@ -115,7 +135,7 @@
 
         <!-- CONTEÚDO DE USUÁRIOS -->
         <main id="conteudo-usuarios" class="conteudo escondido">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div class="cabecalho-secao">
                 <h3>Usuários com Acesso</h3>
                 <button class="btn-adicionar" onclick="abrirModalUsuario()">+ Novo Acesso</button>
             </div>
@@ -139,33 +159,28 @@
         </main>
     </div>
 
-    <!-- MODAL DE CADASTRO/EDIÇÃO DE MEMBRO -->
+    <!-- MODAIS (Mantidos iguais, apenas com classes novas) -->
     <div id="modal-membro" class="modal-fundo escondido">
-        <div class="modal-conteudo">
+        <div class="modal-conteudo card-sombra">
             <h3 id="titulo-modal-membro">Cadastrar Novo Membro</h3>
-            
             <label>Nome Completo:</label>
             <input type="text" id="membro-nome" placeholder="Ex: Ana Maria">
-
             <label>Grupo Local:</label>
             <select id="membro-grupo">
-                <option value="Frade">Frade</option>
-                <option value="Perequê">Perequê</option>
                 <option value="Campo da Gringa">Campo da Gringa</option>
+                <option value="Perequê">Perequê</option>
+                <option value="Frade">Frade</option>
                 <option value="Itinga">Itinga</option>
                 <option value="Nova Angra">Nova Angra</option>
-                <option value="Jacuecanga">Jacuecanga</option>
                 <option value="Lídice">Lídice</option>
+                <option value="Jacuecanga">Jacuecanga</option>
             </select>
-
             <label>Funções (Voz/Instrumento):</label>
             <input type="text" id="membro-funcoes" placeholder="Ex: Soprano, Teclado (separe por vírgula)">
-
-            <label style="display: flex; align-items: center; gap: 10px; margin-top: 15px;">
+            <label style="display: flex; align-items: center; gap: 10px; margin-top: 15px; font-weight: normal;">
                 <input type="checkbox" id="membro-area" style="width: auto;"> 
                 Faz parte do Grupo de Área?
             </label>
-
             <div class="modal-botoes">
                 <button class="btn-cancelar" onclick="fecharModal()">Cancelar</button>
                 <button class="btn-salvar" onclick="salvarMembro()">Salvar</button>
@@ -173,20 +188,15 @@
         </div>
     </div>
 
-    <!-- MODAL DE EVENTO -->
     <div id="modal-evento" class="modal-fundo escondido">
-        <div class="modal-conteudo">
+        <div class="modal-conteudo card-sombra">
             <h3>Novo Evento</h3>
-            
             <label>Título do Evento:</label>
             <input type="text" id="evento-titulo" placeholder="Ex: Vigília Nova Angra">
-
             <label>Data do Evento:</label>
             <input type="date" id="evento-data">
-
             <label>Prazo para Respostas:</label>
             <input type="datetime-local" id="evento-prazo">
-
             <div class="modal-botoes">
                 <button class="btn-cancelar" onclick="fecharModalEvento()">Cancelar</button>
                 <button class="btn-salvar" onclick="salvarEvento()">Salvar</button>
@@ -194,54 +204,44 @@
         </div>
     </div>
 
-    <!-- MODAL DE SELEÇÃO MÚLTIPLA -->
     <div id="modal-selecao" class="modal-fundo escondido">
-        <div class="modal-conteudo">
+        <div class="modal-conteudo card-sombra">
             <h3 id="titulo-selecao">Adicionar em Soprano</h3>
-            <p style="font-size: 12px; color: #666;">Marque quem deseja adicionar e clique em confirmar.</p>
-            
-            <div id="lista-checkbox-selecao" style="max-height: 300px; overflow-y: auto; margin-bottom: 15px; border: 1px solid #eee; padding: 5px;"></div>
-
+            <p style="font-size: 13px; color: #64748b;">Marque quem deseja adicionar e clique em confirmar.</p>
+            <div id="lista-checkbox-selecao" style="max-height: 300px; overflow-y: auto; margin-bottom: 15px; border: 1px solid #e2e8f0; border-radius: 8px; padding: 5px;"></div>
             <div class="modal-botoes" style="flex-direction: column; gap: 10px;">
                 <button class="btn-salvar" onclick="confirmarSelecaoMultipla()" style="width: 100%;">Adicionar Selecionados</button>
-                <button onclick="adicionarConvidadoManual()" style="width: 100%; background: #FFC107; color: #000; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold;">+ Adicionar Convidado (Manual)</button>
+                <button onclick="adicionarConvidadoManual()" class="btn-convidado">+ Adicionar Convidado (Manual)</button>
                 <button class="btn-cancelar" onclick="fecharModalSelecao()" style="width: 100%;">Cancelar</button>
             </div>
         </div>
     </div>
 
-    <!-- MODAL DE NOVO USUÁRIO -->
     <div id="modal-usuario" class="modal-fundo escondido">
-        <div class="modal-conteudo">
+        <div class="modal-conteudo card-sombra">
             <h3>Criar Acesso de Usuário</h3>
-            
             <label>Nome do Usuário:</label>
             <input type="text" id="user-nome" placeholder="Ex: João Silva">
-
             <label>E-mail (Login):</label>
             <input type="email" id="user-email" placeholder="Ex: joao@gmail.com">
-
             <label>Senha Provisória:</label>
             <input type="text" id="user-senha" placeholder="Mínimo 6 caracteres">
-
             <label>Nível de Acesso:</label>
             <select id="user-nivel">
                 <option value="lider">Líder Local (Apenas seu grupo)</option>
                 <option value="admin_lider">Administrador + Líder Local</option>
                 <option value="admin">Administrador (Acesso Total)</option>
             </select>
-
             <label>Grupo Local (se for líder):</label>
             <select id="user-grupo">
-                <option value="Frade">Frade</option>
-                <option value="Perequê">Perequê</option>
                 <option value="Campo da Gringa">Campo da Gringa</option>
+                <option value="Perequê">Perequê</option>
+                <option value="Frade">Frade</option>
                 <option value="Itinga">Itinga</option>
                 <option value="Nova Angra">Nova Angra</option>
-                <option value="Jacuecanga">Jacuecanga</option>
                 <option value="Lídice">Lídice</option>
+                <option value="Jacuecanga">Jacuecanga</option>
             </select>
-
             <div class="modal-botoes">
                 <button class="btn-cancelar" onclick="fecharModalUsuario()">Cancelar</button>
                 <button class="btn-salvar" onclick="salvarUsuario()">Criar Acesso</button>
@@ -249,19 +249,13 @@
         </div>
     </div>
 
-    <!-- Scripts do Firebase -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
-    
-    <!-- Bibliotecas para gerar e juntar PDFs -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-    
-    <!-- APIs do Google (Drive Picker) -->
     <script src="https://apis.google.com/js/api.js"></script>
     <script src="https://accounts.google.com/gsi/client"></script>
-
     <script src="app.js"></script>
 </body>
 </html>
