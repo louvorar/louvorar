@@ -83,6 +83,25 @@ auth.onAuthStateChanged((user) => {
     }
 });
 
+// NOVA FUNÇÃO: ALTERAR A PRÓPRIA SENHA
+function alterarMinhaSenha() {
+    if (!auth.currentUser) return;
+    const email = auth.currentUser.email;
+    
+    const confirmar = confirm(`Deseja alterar sua senha?\n\nUm e-mail com um link seguro será enviado para: ${email}\n\nBasta clicar no link do e-mail para criar uma nova senha.`);
+    
+    if (confirmar) {
+        auth.sendPasswordResetEmail(email)
+            .then(() => {
+                alert("E-mail enviado! Verifique sua caixa de entrada (e a pasta de spam).");
+            })
+            .catch((error) => {
+                console.error("Erro ao enviar e-mail:", error);
+                alert("Erro ao enviar o e-mail de redefinição: " + error.message);
+            });
+    }
+}
+
 // 3. LÓGICA DAS SUB-ABAS DE MEMBROS
 function mudarSubAba(aba) {
     abaMembrosAtual = aba;
@@ -97,7 +116,7 @@ function mudarSubAba(aba) {
     carregarMembros();
 }
 
-// 4. BUSCAR E RENDERIZAR MEMBROS (COM FILTRO)
+// 4. BUSCAR E RENDERIZAR MEMBROS
 function carregarMembros() {
     const tabela = document.getElementById('corpo-tabela-membros');
     const filtroIgreja = document.getElementById('filtro-grupo').value; 
@@ -753,7 +772,10 @@ function carregarUsuarios() {
                 <td>${doc.id}</td>
                 <td>${nivelTexto}</td>
                 <td>${user.grupoLocal}</td>
-                <td><button onclick="removerUsuario('${doc.id}')" class="btn-acao-tabela">🗑️</button></td>
+                <td style="white-space: nowrap;">
+                    <button onclick="resetarSenhaUsuario('${doc.id}')" class="btn-acao-tabela" title="Enviar e-mail de redefinição">🔑</button>
+                    <button onclick="removerUsuario('${doc.id}')" class="btn-acao-tabela" title="Remover acesso">🗑️</button>
+                </td>
             `;
             tabela.appendChild(tr);
         });
@@ -761,6 +783,20 @@ function carregarUsuarios() {
         console.error("Erro ao buscar usuários: ", error);
         tabela.innerHTML = "<tr><td colspan='5' style='color:#ef4444; text-align:center; padding: 20px;'>Erro ao carregar usuários.</td></tr>";
     });
+}
+
+// NOVA FUNÇÃO: ADMIN RESETA A SENHA DE ALGUÉM
+function resetarSenhaUsuario(email) {
+    if (confirm(`Deseja enviar um e-mail de redefinição de senha para:\n${email}?`)) {
+        auth.sendPasswordResetEmail(email)
+            .then(() => {
+                alert("E-mail de redefinição enviado com sucesso! Peça para a pessoa verificar a caixa de entrada e o spam.");
+            })
+            .catch((error) => {
+                console.error("Erro ao enviar e-mail:", error);
+                alert("Erro ao enviar o e-mail: " + error.message);
+            });
+    }
 }
 
 function removerUsuario(email) {
@@ -776,7 +812,7 @@ function removerUsuario(email) {
 }
 
 // ==========================================
-// 10. GERAR PDF E ANEXOS (NOVO FLUXO HÍBRIDO)
+// 10. GERAR PDF E ANEXOS (FLUXO HÍBRIDO)
 // ==========================================
 
 async function gerarPDF() {
@@ -804,7 +840,6 @@ async function gerarPDF() {
             // Se estiver no APP (WebView) ou Celular, usa a janela nativa de arquivos
             if (window.Capacitor || window.navigator.userAgent.includes('wv') || /Android/i.test(navigator.userAgent)) {
                 document.getElementById('input-anexo-pdf').click();
-                // Armazena o Blob temporariamente no escopo global
                 window.pdfTabelaTemporaria = pdfBlob; 
             } else {
                 // Se estiver no PC, usa o Google Drive Picker
@@ -821,13 +856,12 @@ async function gerarPDF() {
     }
 }
 
-// Listener para quando os arquivos forem selecionados no celular
 document.getElementById('input-anexo-pdf').addEventListener('change', async function(event) {
     const files = event.target.files;
     if (files.length === 0) return;
     
     await unirPDFsLocais(window.pdfTabelaTemporaria, files);
-    event.target.value = ''; // Limpa o input
+    event.target.value = ''; 
 });
 
 async function unirPDFsLocais(pdfTabelaBlob, files) {
@@ -836,13 +870,11 @@ async function unirPDFsLocais(pdfTabelaBlob, files) {
         const { PDFDocument } = PDFLib;
         const pdfFinal = await PDFDocument.create();
         
-        // Adiciona a Tabela
         const tabelaBuffer = await pdfTabelaBlob.arrayBuffer();
         const docTabela = await PDFDocument.load(tabelaBuffer);
         const paginasTabela = await pdfFinal.copyPages(docTabela, docTabela.getPageIndices());
         paginasTabela.forEach(p => pdfFinal.addPage(p));
         
-        // Adiciona os PDFs do Celular
         for (let i = 0; i < files.length; i++) {
             const arrayBuffer = await files[i].arrayBuffer();
             const docDrive = await PDFDocument.load(arrayBuffer);
