@@ -229,7 +229,7 @@ function mostrarAba(aba) {
     } else if (aba === 'estrutura') {
         document.getElementById('conteudo-estrutura').classList.remove('escondido');
         document.getElementById('aba-btn-estrutura').classList.add('aba-ativa');
-        carregarSelectEventos(); // Chama a função que agora limpa a tela
+        carregarSelectEventos();
     } else if (aba === 'usuarios') {
         document.getElementById('conteudo-usuarios').classList.remove('escondido');
         document.getElementById('aba-btn-usuarios').classList.add('aba-ativa');
@@ -358,19 +358,17 @@ function copiarLink(texto) {
     document.body.removeChild(textArea);
 }
 
-// 8. LÓGICA DA ESTRUTURA (COM A LIMPEZA DA TELA)
+// 8. LÓGICA DA ESTRUTURA
 function carregarSelectEventos() {
     const select = document.getElementById('select-evento-estrutura');
     select.innerHTML = "<option value=''>Selecione...</option>";
     
-    // CORREÇÃO: Limpa a tabela e o painel de disponíveis ao abrir a aba
     document.querySelector('.area-tabela-estrutura').innerHTML = `
         <div style="display:flex; justify-content:center; align-items:center; height:200px; color:#64748b; font-size:15px; text-align:center; padding: 20px;">
             Selecione um evento no menu acima para começar a montar a estrutura.
         </div>`;
     document.getElementById('lista-disponiveis').innerHTML = "<span style='color: #64748b;'>Carregue um evento para ver...</span>";
     
-    // Reseta as variáveis
     estruturaAtual = {};
     pessoasAlocadas = [];
     disponiveisEvento = [];
@@ -385,7 +383,7 @@ function carregarSelectEventos() {
 
 function carregarEstrutura() {
     const idEvento = document.getElementById('select-evento-estrutura').value;
-    if (!idEvento) return; // Se selecionou "Selecione...", não faz nada
+    if (!idEvento) return;
 
     estruturaAtual = {};
     pessoasAlocadas = [];
@@ -660,7 +658,7 @@ function removerAlocado(funcao, idPessoa, index) {
 
 function salvarEstrutura() {
     const idEvento = document.getElementById('select-evento-estrutura').value;
-    if (!idEvento) { alert("Selecione um evento primeiro."); return; }
+    if (!idEvento) return;
 
     db.collection('estruturas').doc(idEvento).set(estruturaAtual).then(() => {
         alert("Estrutura salva com sucesso!");
@@ -777,7 +775,10 @@ function removerUsuario(email) {
     }
 }
 
-// 10. GERAR PDF E DRIVE
+// ==========================================
+// 10. GERAR PDF E ANEXOS (NOVO FLUXO HÍBRIDO)
+// ==========================================
+
 async function gerarPDF() {
     const idEvento = document.getElementById('select-evento-estrutura').value;
     if (!idEvento) { alert("Selecione um evento primeiro."); return; }
@@ -797,17 +798,20 @@ async function gerarPDF() {
 
     try {
         const pdfBlob = await html2pdf().set(opt).from(elemento).outputPdf('blob');
-        const anexar = confirm("PDF da tabela gerado!\n\nDeseja anexar partituras do Google Drive a este PDF?");
+        const anexar = confirm("PDF da tabela gerado!\n\nDeseja anexar partituras a este PDF?");
         
         if (anexar) {
-            await iniciarFluxoGoogleDrive(pdfBlob);
+            // Se estiver no APP (WebView) ou Celular, usa a janela nativa de arquivos
+            if (window.Capacitor || window.navigator.userAgent.includes('wv') || /Android/i.test(navigator.userAgent)) {
+                document.getElementById('input-anexo-pdf').click();
+                // Armazena o Blob temporariamente no escopo global
+                window.pdfTabelaTemporaria = pdfBlob; 
+            } else {
+                // Se estiver no PC, usa o Google Drive Picker
+                await iniciarFluxoGoogleDrive(pdfBlob);
+            }
         } else {
-            const url = URL.createObjectURL(pdfBlob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = 'Estrutura_Evento.pdf';
-            a.click();
-            URL.revokeObjectURL(url);
+            baixarPDF(pdfBlob, 'Estrutura_Evento.pdf');
         }
     } catch (error) {
         console.error("Erro ao gerar PDF base:", error);
@@ -817,6 +821,58 @@ async function gerarPDF() {
     }
 }
 
+// Listener para quando os arquivos forem selecionados no celular
+document.getElementById('input-anexo-pdf').addEventListener('change', async function(event) {
+    const files = event.target.files;
+    if (files.length === 0) return;
+    
+    await unirPDFsLocais(window.pdfTabelaTemporaria, files);
+    event.target.value = ''; // Limpa o input
+});
+
+async function unirPDFsLocais(pdfTabelaBlob, files) {
+    try {
+        alert("Lendo e juntando arquivos... Isso pode levar alguns segundos.");
+        const { PDFDocument } = PDFLib;
+        const pdfFinal = await PDFDocument.create();
+        
+        // Adiciona a Tabela
+        const tabelaBuffer = await pdfTabelaBlob.arrayBuffer();
+        const docTabela = await PDFDocument.load(tabelaBuffer);
+        const paginasTabela = await pdfFinal.copyPages(docTabela, docTabela.getPageIndices());
+        paginasTabela.forEach(p => pdfFinal.addPage(p));
+        
+        // Adiciona os PDFs do Celular
+        for (let i = 0; i < files.length; i++) {
+            const arrayBuffer = await files[i].arrayBuffer();
+            const docDrive = await PDFDocument.load(arrayBuffer);
+            const paginasDrive = await pdfFinal.copyPages(docDrive, docDrive.getPageIndices());
+            paginasDrive.forEach(p => pdfFinal.addPage(p));
+        }
+        
+        const pdfBytes = await pdfFinal.save();
+        const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+        baixarPDF(blob, 'Estrutura_Completa.pdf');
+        
+    } catch (error) {
+        console.error("Erro ao juntar PDFs locais:", error);
+        alert("Erro ao juntar os arquivos: " + error.message);
+    }
+}
+
+function baixarPDF(blob, nomeArquivo) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = nomeArquivo;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    alert("Download iniciado!");
+}
+
+// --- MÉTODOS PARA PC (GOOGLE DRIVE) ---
 async function iniciarFluxoGoogleDrive(pdfTabelaBlob) {
     try {
         const tokenClient = google.accounts.oauth2.initTokenClient({
@@ -854,13 +910,9 @@ function abrirGooglePicker(pdfTabelaBlob) {
                 .addView(view)
                 .setCallback((data) => {
                     if (data.action === google.picker.Action.PICKED) {
-                        unirPDFs(pdfTabelaBlob, data.docs);
+                        unirPDFsDrive(pdfTabelaBlob, data.docs);
                     } else if (data.action === google.picker.Action.CANCEL) {
-                        const url = URL.createObjectURL(pdfTabelaBlob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = 'Estrutura_Evento.pdf';
-                        a.click();
+                        baixarPDF(pdfTabelaBlob, 'Estrutura_Evento.pdf');
                     }
                 }).build();
             picker.setVisible(true);
@@ -871,9 +923,9 @@ function abrirGooglePicker(pdfTabelaBlob) {
     });
 }
 
-async function unirPDFs(pdfTabelaBlob, arquivosDrive) {
+async function unirPDFsDrive(pdfTabelaBlob, arquivosDrive) {
     try {
-        alert("Baixando e juntando arquivos... Isso pode levar alguns segundos.");
+        alert("Baixando e juntando arquivos...");
         const { PDFDocument } = PDFLib;
         const pdfFinal = await PDFDocument.create();
         
@@ -896,14 +948,7 @@ async function unirPDFs(pdfTabelaBlob, arquivosDrive) {
         
         const pdfBytes = await pdfFinal.save();
         const blob = new Blob([pdfBytes], { type: 'application/pdf' });
-        const url = URL.createObjectURL(blob);
-        
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'Estrutura_Completa.pdf';
-        a.click();
-        
-        alert("PDF gerado com sucesso!");
+        baixarPDF(blob, 'Estrutura_Completa.pdf');
     } catch (error) {
         console.error("Erro ao juntar PDFs:", error);
         alert("Erro ao juntar os arquivos: " + error.message);
